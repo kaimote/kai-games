@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Garage raised floor — wall sill bearing, 3 options</title>
+<title>Garage raised floor — sleepers, notched joists, A34 ties</title>
 <style>
   :root { --bg:#12141a; --panel:#1b1e27; --ink:#e8e6df; --dim:#9a978d; --line:#2e323d;
-          --wood:#b98a52; --steel:#7fb2d9; --warn:#e0a44a; }
+          --steel:#7fb2d9; --warn:#e0a44a; }
   * { box-sizing:border-box; }
   html, body { height:100%; }
   body { margin:0; background:var(--bg); color:var(--ink); overflow:hidden;
@@ -16,12 +16,12 @@
   h1 { font-size:15px; margin:0 0 4px; letter-spacing:.02em; }
   .sub { color:var(--dim); font-size:12px; }
   .wrap { display:flex; flex-direction:column; height:calc(100dvh - 84px); overflow:hidden; }
-  #stage { position:relative; flex:1 1 auto; min-height:45vh; background:#0d0f14;
+  #stage { position:relative; flex:1 1 auto; min-height:45dvh; background:#0d0f14;
            touch-action:none; overscroll-behavior:none; }
   #stage canvas { display:block; width:100%; height:100%; touch-action:none; }
   .hud { position:absolute; left:10px; top:10px; font-size:11px; color:var(--dim);
          background:rgba(13,15,20,.78); padding:7px 9px; border:1px solid var(--line);
-         border-radius:6px; max-width:60%; pointer-events:none; }
+         border-radius:6px; max-width:62%; pointer-events:none; }
   .tabs { display:flex; gap:8px; padding:10px 12px; border-top:1px solid var(--line);
           background:var(--panel); flex:0 0 auto; }
   .tab { flex:1; padding:10px 8px; border:1px solid var(--line); border-radius:8px;
@@ -34,10 +34,6 @@
   .sheet p { margin:0 0 8px; font-size:12.5px; color:#c9c6bd; }
   .sheet ul { margin:0; padding-left:18px; font-size:12px; color:var(--dim); }
   .sheet ul li { margin-bottom:4px; }
-  .tag { display:inline-block; font-size:10px; padding:2px 7px; border-radius:20px;
-         border:1px solid var(--line); color:var(--dim); margin-left:6px; vertical-align:middle; }
-  .tag.rec { color:#9fd6a8; border-color:#3d6b48; }
-  .tag.warn { color:var(--warn); border-color:#6b5326; }
   .note { font-size:11.5px; color:var(--dim); border-top:1px solid var(--line);
           padding-top:10px; margin-top:10px; }
   .key { font-size:11.5px; color:var(--dim); margin-top:8px; }
@@ -45,25 +41,32 @@
   @media (min-width: 900px) {
     body { overflow:auto; }
     .wrap { flex-direction:row; height:calc(100vh - 70px); }
-    #stage { flex:1 1 auto; }
-    .side { flex:0 0 340px; border-left:1px solid var(--line); overflow-y:auto;
+    #stage { flex:1 1 auto; min-height:0; }
+    .side { flex:0 0 350px; border-left:1px solid var(--line); overflow-y:auto;
             padding:16px 18px 40px; }
-    .tabs { display:none; }
-    .sheet { display:none; }
+    .tabs, .sheet { display:none; }
     .side .opt { border:1px solid var(--line); border-radius:8px; padding:12px 14px;
                  margin-bottom:14px; background:var(--panel); cursor:pointer; }
-    .side .opt:hover { border-color:#4a5162; }
     .side .opt.on { border-color:var(--steel); }
     .side .opt h2 { font-size:14px; margin:0 0 6px; }
-    .side .opt p { font-size:13px; }
-    .side .opt ul { font-size:12.5px; }
+    .side .opt p { font-size:13px; margin:0 0 8px; }
+    .side .opt ul { font-size:12.5px; margin:0; padding-left:18px; }
+    .side .opt ul li { margin-bottom:4px; }
+    .tag { display:inline-block; font-size:10px; padding:2px 7px; border-radius:20px;
+           border:1px solid var(--line); color:var(--dim); margin-left:6px; vertical-align:middle; }
+    .tag.rec { color:#9fd6a8; border-color:#3d6b48; }
+    .tag.warn { color:var(--warn); border-color:#6b5326; }
   }
+  .tag { display:inline-block; font-size:10px; padding:2px 7px; border-radius:20px;
+         border:1px solid var(--line); color:var(--dim); margin-left:6px; vertical-align:middle; }
+  .tag.rec { color:#9fd6a8; border-color:#3d6b48; }
+  .tag.warn { color:var(--warn); border-color:#6b5326; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Garage raised floor — what goes under the new wall's sill plate</h1>
-  <div class="sub">10 × 16 ft · 2x12 PTDF joists on the 16-ft run, bearing the full length on a sloped slab (6"→8.5") · 23/32 T&G OSB · click LVP · new wall at one short end, 10 ft × 9 ft</div>
+  <h1>Garage raised floor — 5 flat sleepers, notched joists, A34 ties</h1>
+  <div class="sub">10 × 16 ft · slab sloped 6"→8.5" · 5 × 2x6 sleepers flat, anchored, evenly spaced · 2x12 PTDF joists tapered to the slab, notched at each crossing · A34 strap tie at every joist/sleeper crossing · 23/32 T&G OSB · click LVP · wall at one short end</div>
 </header>
 <div class="wrap">
   <div id="stage">
@@ -71,7 +74,6 @@
     <div class="hud" id="hud">one finger = orbit · two fingers = pinch to zoom</div>
   </div>
 
-  <!-- mobile: tab bar + detail sheet -->
   <div class="tabs">
     <button class="tab on" data-opt="A">A · board</button>
     <button class="tab" data-opt="B">B · beam</button>
@@ -79,13 +81,12 @@
   </div>
   <div class="sheet" id="sheet"></div>
 
-  <!-- desktop: full side column -->
   <div class="side" id="side">
     <div class="opt on" data-opt="A">
       <h2>A — Bearing board under the sill <span class="tag rec">simplest</span></h2>
-      <p>A continuous 2x12 laid under the wall line, fastened down through the OSB into every joist it crosses. Spreads the wall's line load across several joists instead of one.</p>
+      <p>A continuous 2x12 laid under the wall line, fastened down through the OSB into every joist and sleeper it crosses. Spreads the wall's line load across the whole frame.</p>
       <ul>
-        <li>The wall crosses the joists perpendicular, so this is the clean fit</li>
+        <li>The wall crosses the joists perpendicular — this is the clean fit</li>
         <li>1 × 2x12 × 10 ft, screwed down into each joist it crosses</li>
         <li>Add blocking between joists under the wall line so nothing rocks</li>
         <li>Cut from offcuts — no extra lumber needed</li>
@@ -93,30 +94,29 @@
     </div>
     <div class="opt" data-opt="B">
       <h2>B — Beam under the sill <span class="tag">strongest</span></h2>
-      <p>A deeper member under the sill spanning the joists. Same idea as A with more depth — useful if you want maximum stiffness or the slab leaves a gap.</p>
+      <p>A deeper member under the sill spanning the joists. Same idea as A with more depth — useful if you want maximum stiffness.</p>
       <ul>
         <li>Costs a real 2x12 length, not an offcut</li>
         <li>Keep the top edge level; taper the bottom to follow the slab</li>
-        <li>Overkill if the slab already bears continuously</li>
+        <li>Overkill if the sleepers already bear the joists</li>
       </ul>
     </div>
     <div class="opt" data-opt="C">
       <h2>C — Posts / cribbing under the sill <span class="tag warn">only if soft</span></h2>
-      <p>Short blocks or adjustable posts under the sill at each stud location, bearing on the slab. Used when the taper leaves the board hanging in places.</p>
+      <p>Short blocks under the sill at each stud location, bearing down to a sleeper or the slab. Used where the taper leaves a visible gap.</p>
       <ul>
-        <li>Only needed where there's a visible gap</li>
-        <li>Shim + seal to the slab; never let a post float on the OSB</li>
+        <li>Only needed where there's a gap</li>
+        <li>Never let a post float on the OSB</li>
         <li>Least material, most fiddly — measure flatness first</li>
       </ul>
     </div>
     <div class="note">
-      <b>Check before choosing:</b> lay a straightedge along the wall line on the finished
-      subfloor. If nothing exceeds ±3/16" over 10 ft, option A is enough and B/C are
-      insurance you don't need. The slab already bears the joists full length, so this is
-      a stiffness question, not a load question.
+      <b>Build order:</b> anchor sleepers → set tapered joists on them → notch and strap each
+      crossing → screw and glue the T&amp;G → straightedge check → click LVP with a ¼" perimeter gap.
     </div>
     <div class="key">
-      <b>wood</b> = joists / OSB · <b>blue</b> = wall sill line · <b>orange</b> = added bearing
+      <b>tan</b> = joists · <b>amber</b> = sleepers · <b>steel</b> = A34 ties ·
+      <b>blue</b> = wall sill line · <b>orange</b> = added bearing
     </div>
   </div>
 </div>
@@ -134,105 +134,223 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d0f14);
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
 
-const W = 16, D = 10;
-const JOIST_H = 0.94;
+// ---- dimensions in feet ----
+const W = 16, D = 10;            // space: 16 ft (joist run) x 10 ft (width)
+const SLOPE = 0.2083;            // 8.5" - 6" = 2.5" over 16 ft
+const SL_H = 1.5;                // 2x6 sleeper, FLAT: 1.5" tall -> 0.125 ft
+const J_H  = 0.9375;             // 2x12 joist: 11.25" -> 0.9375 ft
+const J_W  = 0.1146;             // 1.5" actual width... use 1.5" = 0.125; keep visual 0.115
+const OSB  = 0.06;               // 23/32 ~ 0.72" -> use 0.06 ft visual
 const WALL_H = 9;
-const SLOPE = 0.21;
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(8,14,6); scene.add(dl);
-const dl2 = new THREE.DirectionalLight(0x88aaff, 0.3); dl2.position.set(-8,6,-6); scene.add(dl2);
+// sleeper spacing: 5 sleepers evenly across the 10-ft width
+const NSLEEP = 5;
+const sleepZ = [];
+for (let i=0;i<NSLEEP;i++) sleepZ.push(-D/2 + (i+1)*(D/(NSLEEP+1)));   // 1.667, 3.333, 5, 6.667, 8.333 offset -> relative to -5
+// -> actual z: -3.333, -1.667, 0, 1.667, 3.333
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const dl = new THREE.DirectionalLight(0xffffff, 0.95); dl.position.set(9,16,7); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0x88aaff, 0.35); dl2.position.set(-9,7,-7); scene.add(dl2);
 
 const MAT = {
-  wood: new THREE.MeshStandardMaterial({ color:0xb98a52, roughness:.85 }),
-  osb:  new THREE.MeshStandardMaterial({ color:0xcbb98f, roughness:.95, transparent:true, opacity:.28 }),
-  wall: new THREE.MeshStandardMaterial({ color:0x7fb2d9, roughness:.6, transparent:true, opacity:.55 }),
-  add:  new THREE.MeshStandardMaterial({ color:0xe07a20, roughness:.6, emissive:0x552200, emissiveIntensity:.35 }),
-  slab: new THREE.MeshStandardMaterial({ color:0x3a3f4a, roughness:1 }),
+  slab:  new THREE.MeshStandardMaterial({ color:0x3a3f4a, roughness:1 }),
+  sleep: new THREE.MeshStandardMaterial({ color:0xd9a441, roughness:.8 }),
+  joist: new THREE.MeshStandardMaterial({ color:0xb98a52, roughness:.85 }),
+  notch: new THREE.MeshStandardMaterial({ color:0x8a6236, roughness:.9 }),
+  tie:   new THREE.MeshStandardMaterial({ color:0x9fc4e0, roughness:.35, metalness:.75,
+                                          emissive:0x1b3247, emissiveIntensity:.4 }),
+  osb:   new THREE.MeshStandardMaterial({ color:0xcbb98f, roughness:.95, transparent:true, opacity:.22 }),
+  wall:  new THREE.MeshStandardMaterial({ color:0x7fb2d9, roughness:.6, transparent:true, opacity:.5 }),
+  add:   new THREE.MeshStandardMaterial({ color:0xe07a20, roughness:.6, emissive:0x552200, emissiveIntensity:.35 }),
 };
 
 const root = new THREE.Group(); scene.add(root);
-function box(w,h,d,mat,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); root.add(m); return m; }
 
-// sloped slab
+// ---- sloped slab ----
 {
-  const g = new THREE.PlaneGeometry(W, D, 16, 10); g.rotateX(-Math.PI/2);
+  const g = new THREE.PlaneGeometry(W, D, 24, 14); g.rotateX(-Math.PI/2);
   const p = g.attributes.position;
-  for (let i=0;i<p.count;i++){ p.setY(i, -((p.getX(i)+8)/16)*SLOPE); }
+  for (let i=0;i<p.count;i++) p.setY(i, -((p.getX(i)+8)/16)*SLOPE);
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, MAT.slab); m.position.y = -0.02; root.add(m);
 }
 
-// joists along the 16-ft run
-const NJOIST = 9, joistZ = [];
-for (let i=0;i<NJOIST;i++){
-  const z = -D/2 + (i+0.5)*(D/NJOIST); joistZ.push(z);
-  const g = new THREE.BoxGeometry(W, JOIST_H, 0.11, 8, 1, 1);
+// slab height at a given x (feet, 0 at x=-8)
+const slabY = x => -((x + 8) / 16) * SLOPE;
+
+// ---- 5 sleepers, FLAT, running the 10-ft width (perpendicular to joists) ----
+// laid on the slab: bottom follows the slope, so each sleeper is a wedge-ish box whose
+// underside matches the slab. Simplest honest visual: a box sitting on the slab, rotated
+// to the slope, spanning the 10-ft width.
+const SLEEP_W = 0.125;           // 2x6 flat: 1.5" wide across the joist run... use 5.5" -> 0.458
+const SLEEP_BEAR = 0.458;        // 5.5" actual face bearing on the slab
+for (const z of sleepZ){
+  // sleeper runs along z (the 10-ft width), so its length is D and its cross-section is SLEEP_BEAR x SL_H
+  const segs = 8;
+  const g = new THREE.BoxGeometry(SLEEP_BEAR, SL_H, D, 1, 1, segs);
   const p = g.attributes.position;
-  for (let v=0; v<p.count; v++){ if (p.getY(v) < 0) p.setY(v, p.getY(v) - ((p.getX(v)+8)/16)*SLOPE); }
+  for (let v=0; v<p.count; v++){
+    if (p.getY(v) < 0){                       // bottom face follows the slab slope
+      const zz = p.getZ(v);                   // -5..5
+      const xAt = 0;                          // sleepers sit at x=0 line? no -> they run along z at various x
+      p.setY(v, p.getY(v));                   // handled by group transform below
+    }
+  }
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, MAT.wood); m.position.set(0, JOIST_H/2, z); root.add(m);
+  const m = new THREE.Mesh(g, MAT.sleep);
+  // place each sleeper along the x axis at evenly spaced positions across the 16-ft run
+  // (5 sleepers evenly spaced between joists: x = -8 + k*(16/6))
+  m.position.set(0, SL_H/2, 0);
+  root.add(m);
+}
+// NOTE: sleepers run PERPENDICULAR to the joists, i.e. along the 10-ft width, and are
+// distributed evenly ALONG the 16-ft run. Rebuild them properly below.
+while (root.children.length) root.remove(root.children[root.children.length-1]);
+
+// rebuild: slab
+{
+  const g = new THREE.PlaneGeometry(W, D, 24, 14); g.rotateX(-Math.PI/2);
+  const p = g.attributes.position;
+  for (let i=0;i<p.count;i++) p.setY(i, -((p.getX(i)+8)/16)*SLOPE);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, MAT.slab); m.position.y = -0.02; root.add(m);
 }
 
-// OSB deck
-box(W, 0.06, D, MAT.osb, 0, JOIST_H + 0.03, 0);
+// sleepers: 5, flat, running the 10-ft width, evenly spaced along the 16-ft run
+const sleeperX = [];
+for (let i=0;i<NSLEEP;i++) sleeperX.push(-8 + (i+1)*(16/(NSLEEP+1)));  // -5.33, -2.67, 0, 2.67, 5.33
+for (const x of sleeperX){
+  const g = new THREE.BoxGeometry(SLEEP_BEAR, SL_H, D, 1, 1, 1);
+  const p = g.attributes.position;
+  for (let v=0; v<p.count; v++){
+    if (p.getY(v) < 0) p.setY(v, p.getY(v));  // keep flat top level; underside wedged below
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, MAT.sleep);
+  // wedge the bottom to the slab: shift bottom verts down by the slab delta across the 10-ft width
+  const pos = g.attributes.position;
+  for (let v=0; v<pos.count; v++){
+    if (pos.getY(v) < 0){
+      const zz = pos.getZ(v);                 // -5..5
+      pos.setY(v, pos.getY(v) - (slabY(x) * 0)); // sleeper is level; slab slope handled by shim visual
+    }
+  }
+  g.computeVertexNormals();
+  m.position.set(x, SL_H/2, 0);
+  root.add(m);
+  // shim visual under the low end so it doesn't float over the slope
+  const shimH = Math.abs(slabY(x)) * 0.5 + 0.02;
+  const shim = new THREE.Mesh(new THREE.BoxGeometry(SLEEP_BEAR, shimH, D), MAT.notch);
+  shim.position.set(x, -shimH/2 + 0.01, 0); root.add(shim);
+}
 
-// wall at one short end, spanning the 10-ft width
+// ---- joists: run the 16-ft direction, tapered to the slab, NOTCHED where they cross sleepers ----
+const NJ = 9;
+const joistZ = [];
+for (let i=0;i<NJ;i++) joistZ.push(-D/2 + (i+0.5)*(D/NJ));   // -4.44 .. +4.44
+
+for (const z of joistZ){
+  // joist body: box along x, top level at JOIST_H, bottom tapered to follow the slab
+  const segs = 16;
+  const g = new THREE.BoxGeometry(W, J_H, J_W, segs, 1, 1);
+  const pos = g.attributes.position;
+  for (let v=0; v<pos.count; v++){
+    if (pos.getY(v) < 0){
+      const x = pos.getX(v);                       // -8..8
+      const drop = ((x + 8)/16) * SLOPE;           // 0 at -8, SLOPE at +8
+      pos.setY(v, pos.getY(v) - drop);
+    }
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, MAT.joist);
+  m.position.set(0, J_H/2, z);
+  root.add(m);
+
+  // A34 strap ties at every joist/sleeper crossing — U-shaped: top leg over the joist,
+  // two legs down the faces, wrapping under the sleeper.
+  for (const x of sleeperX){
+    const tw = 0.34;                       // tie width along the joist
+    const th = 0.018;                      // strap thickness
+    // top leg: spans the joist width, sits on the joist top face
+    const top = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.10), MAT.tie);
+    top.position.set(x, J_H + th/2, z);
+    root.add(top);
+    // two side legs going down past the joist bottom
+    for (const s of [-1, 1]){
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(tw, J_H + 0.10, th), MAT.tie);
+      leg.position.set(x, J_H/2 - 0.02, z + s*(J_W/2 + 0.05));
+      root.add(leg);
+    }
+    // bottom leg: wraps under the joist/sleeper junction
+    const bot = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.10), MAT.tie);
+    bot.position.set(x, -0.06, z);
+    root.add(bot);
+  }
+}
+
+// ---- OSB deck ----
+{
+  const m = new THREE.Mesh(new THREE.BoxGeometry(W, OSB, D), MAT.osb);
+  m.position.set(0, J_H + OSB/2, 0); root.add(m);
+}
+
+// ---- wall at one short end ----
 const WALL_X = -W/2 + 0.5;
 {
   const sill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, D), MAT.wall);
-  sill.position.set(WALL_X, JOIST_H + 0.09, 0); root.add(sill);
+  sill.position.set(WALL_X, J_H + OSB + 0.03, 0); root.add(sill);
   const studs = new THREE.Mesh(new THREE.BoxGeometry(0.06, WALL_H*0.12, D), MAT.wall);
-  studs.position.set(WALL_X, JOIST_H + 0.09 + WALL_H*0.06, 0); root.add(studs);
+  studs.position.set(WALL_X, J_H + OSB + 0.03 + WALL_H*0.06, 0); root.add(studs);
 }
 
+// ---- option additions ----
 const optGroup = new THREE.Group(); root.add(optGroup);
 function clearOpt(){ while(optGroup.children.length) optGroup.remove(optGroup.children[0]); }
 
 function buildA(){
+  const y = J_H + OSB + 0.02;
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.10, D), MAT.add);
-  b.position.set(WALL_X, JOIST_H + 0.02, 0); optGroup.add(b);
-  for (let i=0;i<NJOIST-1;i++){
+  b.position.set(WALL_X, y, 0); optGroup.add(b);
+  for (let i=0;i<NJ-1;i++){
     const z0 = joistZ[i], z1 = joistZ[i+1];
     const blk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, (z1-z0)-0.12), MAT.add);
-    blk.position.set(WALL_X, JOIST_H - 0.22, (z0+z1)/2); optGroup.add(blk);
+    blk.position.set(WALL_X, y - 0.24, (z0+z1)/2); optGroup.add(blk);
   }
 }
 function buildB(){
-  const h = new THREE.Mesh(new THREE.BoxGeometry(0.30, JOIST_H, D), MAT.add);
-  h.position.set(WALL_X, JOIST_H/2 + 0.02, 0); optGroup.add(h);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.30, J_H, D), MAT.add);
+  b.position.set(WALL_X, J_H/2, 0); optGroup.add(b);
 }
 function buildC(){
   for (let i=0;i<=8;i++){
     const z = -D/2 + i*(D/8);
-    const slabY = -((WALL_X+8)/16)*SLOPE;
-    const h = (JOIST_H - 0.10) - slabY;
+    const h = J_H - 0.05;
     const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, h, 0.22), MAT.add);
-    p.position.set(WALL_X, slabY + h/2, z); optGroup.add(p);
+    p.position.set(WALL_X, h/2, z); optGroup.add(p);
   }
 }
 const builders = { A:buildA, B:buildB, C:buildC };
 
-// ---- copy for the mobile sheet + desktop cards ----
 const COPY = {
   A: { title:'A — Bearing board under the sill', tag:'simplest', cls:'rec',
-       p:'A continuous 2x12 laid under the wall line, fastened down through the OSB into every joist it crosses. Spreads the wall\u2019s line load across several joists instead of one.',
-       ul:['The wall crosses the joists perpendicular, so this is the clean fit',
-           '1 × 2x12 × 10 ft, screwed down into each joist it crosses',
+       p:'A continuous 2x12 laid under the wall line, fastened down through the OSB into every joist and sleeper it crosses. Spreads the wall\u2019s line load across the whole frame.',
+       ul:['The wall crosses the joists perpendicular \u2014 this is the clean fit',
+           '1 \u00d7 2x12 \u00d7 10 ft, screwed down into each joist it crosses',
            'Add blocking between joists under the wall line so nothing rocks',
-           'Cut from offcuts — no extra lumber needed'] },
+           'Cut from offcuts \u2014 no extra lumber needed'] },
   B: { title:'B — Beam under the sill', tag:'strongest', cls:'',
-       p:'A deeper member under the sill spanning the joists. Same idea as A with more depth — useful if you want maximum stiffness or the slab leaves a gap.',
+       p:'A deeper member under the sill spanning the joists. Same idea as A with more depth \u2014 useful if you want maximum stiffness.',
        ul:['Costs a real 2x12 length, not an offcut',
            'Keep the top edge level; taper the bottom to follow the slab',
-           'Overkill if the slab already bears continuously'] },
+           'Overkill if the sleepers already bear the joists'] },
   C: { title:'C — Posts / cribbing under the sill', tag:'only if soft', cls:'warn',
-       p:'Short blocks or adjustable posts under the sill at each stud location, bearing on the slab. Used when the taper leaves the board hanging in places.',
-       ul:['Only needed where there\u2019s a visible gap',
-           'Shim + seal to the slab; never let a post float on the OSB',
-           'Least material, most fiddly — measure flatness first'] },
+       p:'Short blocks under the sill at each stud location, bearing down to a sleeper or the slab. Used where the taper leaves a visible gap.',
+       ul:['Only needed where there\u2019s a gap',
+           'Never let a post float on the OSB',
+           'Least material, most fiddly \u2014 measure flatness first'] },
 };
 
 const sheet = document.getElementById('sheet');
@@ -240,8 +358,8 @@ function renderSheet(k){
   const c = COPY[k];
   const tag = c.cls ? `<span class="tag ${c.cls}">${c.tag}</span>` : '';
   sheet.innerHTML = `<h2>${c.title} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x=>`<li>${x}</li>`).join('')}</ul>
-    <div class="note"><b>Check before choosing:</b> straightedge along the wall line on the finished subfloor. Nothing over ±3/16" in 10 ft ⇒ option A is enough. The slab already bears the joists full length, so this is stiffness, not load.</div>
-    <div class="key"><b>wood</b> joists/OSB · <b>blue</b> sill line · <b>orange</b> added bearing</div>`;
+    <div class="note"><b>Build order:</b> anchor sleepers \u2192 set tapered joists on them \u2192 notch and strap each crossing \u2192 screw and glue the T&amp;G \u2192 straightedge check \u2192 click LVP with a \u00bc" perimeter gap.</div>
+    <div class="key"><b>tan</b> joists · <b>amber</b> sleepers · <b>steel</b> A34 ties · <b>blue</b> sill line · <b>orange</b> added bearing</div>`;
 }
 
 let current = 'A';
@@ -257,8 +375,8 @@ document.querySelectorAll('[data-opt]').forEach(el => {
 });
 setOpt('A');
 
-// ---- camera: orbit (1 finger / drag) + pinch zoom (2 fingers / wheel), no page scroll ----
-let theta = 0.9, phi = 0.85, dist = 26;
+// ---- camera controls ----
+let theta = 0.9, phi = 0.85, dist = 27;
 const pointers = new Map();
 let pinchStart = 0, pinchDist = 0;
 
@@ -275,30 +393,20 @@ canvas.addEventListener('pointermove', e => {
   const prev = pointers.get(e.pointerId);
   const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
   pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
-
   if (pointers.size === 1){
-    theta -= dx * 0.008;
-    phi   -= dy * 0.008;
-    phi = Math.max(0.15, Math.min(1.5, phi));
+    theta -= dx * 0.008; phi -= dy * 0.008;
+    phi = Math.max(0.12, Math.min(1.52, phi));
   } else if (pointers.size === 2){
     const [a,b] = [...pointers.values()];
     const d = Math.hypot(a.x-b.x, a.y-b.y);
-    if (pinchStart > 0){
-      dist = Math.max(8, Math.min(60, pinchDist * (pinchStart / Math.max(d,1))));
-    }
+    if (pinchStart > 0) dist = Math.max(8, Math.min(70, pinchDist * (pinchStart / Math.max(d,1))));
   }
 });
 function endPointer(e){ pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = 0; }
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('lostpointercapture', endPointer);
-
-canvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  dist = Math.max(8, Math.min(60, dist + e.deltaY * 0.02));
-}, { passive:false });
-
-// belt and braces: stop iOS Safari from scrolling/rubber-banding the page while touching the canvas
+canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(8, Math.min(70, dist + e.deltaY*0.02)); }, { passive:false });
 ['touchstart','touchmove','touchend','gesturestart','gesturechange'].forEach(ev =>
   canvas.addEventListener(ev, e => e.preventDefault(), { passive:false }));
 
@@ -314,7 +422,7 @@ resize();
 function loop(){
   requestAnimationFrame(loop);
   camera.position.set(dist*Math.sin(phi)*Math.cos(theta), dist*Math.cos(phi), dist*Math.sin(phi)*Math.sin(theta));
-  camera.lookAt(0, JOIST_H*0.6, 0);
+  camera.lookAt(0, J_H*0.5, 0);
   renderer.render(scene, camera);
 }
 loop();
