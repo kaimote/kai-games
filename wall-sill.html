@@ -75,50 +75,16 @@
   </div>
 
   <div class="tabs">
-    <button class="tab on" data-opt="A">A · board</button>
-    <button class="tab" data-opt="B">B · beam</button>
-    <button class="tab" data-opt="C">C · posts</button>
+    <button class="tab on" data-step="0">0 · slab</button>
+    <button class="tab" data-step="1">1 · joists</button>
+    <button class="tab" data-step="2">2 · ties</button>
+    <button class="tab" data-step="3">3 · sill</button>
+    <button class="tab" data-step="4">4 · deck</button>
+    <button class="tab" data-step="5">5 · finish</button>
   </div>
   <div class="sheet" id="sheet"></div>
 
-  <div class="side" id="side">
-    <div class="opt on" data-opt="A">
-      <h2>A — Bearing board under the sill <span class="tag rec">simplest</span></h2>
-      <p>A continuous 2x12 laid under the wall line, fastened down through the OSB into every joist and sleeper it crosses. Spreads the wall's line load across the whole frame.</p>
-      <ul>
-        <li>The wall crosses the joists perpendicular — this is the clean fit</li>
-        <li>1 × 2x12 × 10 ft, screwed down into each joist it crosses</li>
-        <li>Add blocking between joists under the wall line so nothing rocks</li>
-        <li>Cut from offcuts — no extra lumber needed</li>
-      </ul>
-    </div>
-    <div class="opt" data-opt="B">
-      <h2>B — Beam under the sill <span class="tag">strongest</span></h2>
-      <p>A deeper member under the sill spanning the joists. Same idea as A with more depth — useful if you want maximum stiffness.</p>
-      <ul>
-        <li>Costs a real 2x12 length, not an offcut</li>
-        <li>Keep the top edge level; taper the bottom to follow the slab</li>
-        <li>Overkill if the sleepers already bear the joists</li>
-      </ul>
-    </div>
-    <div class="opt" data-opt="C">
-      <h2>C — Posts / cribbing under the sill <span class="tag warn">only if soft</span></h2>
-      <p>Short blocks under the sill at each stud location, bearing down to a sleeper or the slab. Used where the taper leaves a visible gap.</p>
-      <ul>
-        <li>Only needed where there's a gap</li>
-        <li>Never let a post float on the OSB</li>
-        <li>Least material, most fiddly — measure flatness first</li>
-      </ul>
-    </div>
-    <div class="note">
-      <b>Build order:</b> anchor sleepers → set tapered joists on them → notch and strap each
-      crossing → screw and glue the T&amp;G → straightedge check → click LVP with a ¼" perimeter gap.
-    </div>
-    <div class="key">
-      <b>tan</b> = joists · <b>amber</b> = sleepers · <b>steel</b> = A34 ties ·
-      <b>blue</b> = wall sill line · <b>orange</b> = added bearing
-    </div>
-  </div>
+  <div class="side" id="side"></div>
 </div>
 
 <script type="importmap">
@@ -169,13 +135,30 @@ const MAT = {
 
 const root = new THREE.Group(); scene.add(root);
 
-// ---- sloped slab ----
+// ---- stage grouping -------------------------------------------------------
+// Every layer is added to a Group tagged with the stage it appears in.
+// applyStage(k) shows stages 0..k, so the build reads in order.
+const stageGroups = [];
+function stageGroup(n){
+  const g = new THREE.Group();
+  g.userData.stage = n;
+  root.add(g);
+  stageGroups.push(g);
+  return g;
+}
+function addTo(g, mesh){ g.add(mesh); return mesh; }
+function applyStage(k){
+  for (const g of stageGroups) g.visible = (g.userData.stage <= k);
+}
+
+// ---- stage 0: sloped slab ----
+const gSlab = stageGroup(0);
 {
   const g = new THREE.PlaneGeometry(W, D, 24, 14); g.rotateX(-Math.PI/2);
   const p = g.attributes.position;
   for (let i=0;i<p.count;i++) p.setY(i, -((p.getX(i)+8)/16)*SLOPE);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, MAT.slab); m.position.y = -0.02; root.add(m);
+  const m = new THREE.Mesh(g, MAT.slab); m.position.y = -0.02; addTo(gSlab, m);
 }
 
 // slab height at a given x (feet, 0 at x=-8)
@@ -233,18 +216,20 @@ for (const x of sleepX){
   const g = new THREE.BoxGeometry(SLEEP_T, SL_H, D);
   const m = new THREE.Mesh(g, MAT.sleep);
   m.position.set(x, SL_H/2, 0);
-  root.add(m);
+  addTo(gSlab, m);
   // shim under the low end so a flat sleeper doesn't float over the sloped slab
   const shimH = Math.max(0.01, Math.abs(slabY(x)));
   const shim = new THREE.Mesh(new THREE.BoxGeometry(SLEEP_T, shimH, D), MAT.notch);
-  shim.position.set(x, -shimH/2 + 0.005, 0); root.add(shim);
+  shim.position.set(x, -shimH/2 + 0.005, 0); addTo(gSlab, shim);
 }
 
-// ---- joists: run the 16-ft direction, tapered to the slab, NOTCHED where they cross sleepers ----
+// ---- stage 1: joists, run the 16-ft direction, tapered to the slab ----
+const gJoist = stageGroup(1);
 const NJ = 9;
 const joistZ = [];
 for (let i=0;i<NJ;i++) joistZ.push(-D/2 + (i+0.5)*(D/NJ));   // -4.44 .. +4.44
 
+const gTie = stageGroup(2);
 for (const z of joistZ){
   // joist body: box along x, top level at JOIST_H, bottom tapered to follow the slab
   const segs = 16;
@@ -260,9 +245,9 @@ for (const z of joistZ){
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, MAT.joist);
   m.position.set(0, SL_H + J_H/2, z);   // joist bears ON the sleeper
-  root.add(m);
+  addTo(gJoist, m);
 
-  // A34 strap ties at every joist/sleeper crossing — U-shaped: top leg over the joist,
+  // stage 2: A34 strap ties at every joist/sleeper crossing — U-shaped: top leg over the joist,
   // two legs down the faces, wrapping under the sleeper. Sleeper top is at SL_H (1.5"),
   // joist sits ON the sleeper, so the joist top is at SL_H + J_H.
   for (const x of sleepX){
@@ -273,33 +258,35 @@ for (const z of joistZ){
     // top leg: across the joist, on its top face
     const top = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.14), MAT.tie);
     top.position.set(x, jTop + th/2, z);
-    root.add(top);
+    addTo(gTie, top);
     // two side legs: down the joist faces, past the sleeper
     for (const s of [-1, 1]){
       const leg = new THREE.Mesh(new THREE.BoxGeometry(tw, J_H + SL_H*0.6, th), MAT.tie);
       leg.position.set(x, jTop - (J_H + SL_H*0.6)/2, z + s*(J_W/2 + 0.06));
-      root.add(leg);
+      addTo(gTie, leg);
     }
     // bottom leg: under the sleeper
     const bot = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.14), MAT.tie);
     bot.position.set(x, SL_H*0.4 - th/2, z);
-    root.add(bot);
+    addTo(gTie, bot);
   }
 }
 
-// ---- OSB deck ----
+// ---- stage 4: OSB deck ----
+const gDeck = stageGroup(4);
 {
   const m = new THREE.Mesh(new THREE.BoxGeometry(W, OSB, D), MAT.osb);
-  m.position.set(0, SL_H + J_H + OSB/2, 0); root.add(m);
+  m.position.set(0, SL_H + J_H + OSB/2, 0); addTo(gDeck, m);
 }
 
 // ---- wall at one short end ----
+const gSill = stageGroup(3);
 const WALL_X = -W/2 + 0.5;
 {
   const sill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, D), MAT.wall);
-  sill.position.set(WALL_X, SL_H + J_H + OSB + 0.03, 0); root.add(sill);
+  sill.position.set(WALL_X, SL_H + J_H + OSB + 0.03, 0); addTo(gSill, sill);
   const studs = new THREE.Mesh(new THREE.BoxGeometry(0.06, WALL_H*0.12, D), MAT.wall);
-  studs.position.set(WALL_X, SL_H + J_H + OSB + 0.03 + WALL_H*0.06, 0); root.add(studs);
+  studs.position.set(WALL_X, SL_H + J_H + OSB + 0.03 + WALL_H*0.06, 0); addTo(gSill, studs);
 }
 
 // ---- the two cross joists that bear under the wall (called out by Sasha) ----
@@ -312,77 +299,71 @@ for (const z of CROSS_Z){
   const m = new THREE.Mesh(g, MAT.joist);
   m.rotation.y = Math.PI/2;                 // now runs along z (the width)
   m.position.set(WALL_X + 0.35, SL_H + J_H - J_H/2, z);   // tucked under the sill, on the joist line
-  root.add(m);
+  addTo(gSill, m);
 }
 
 // ---- option additions ----
-const optGroup = new THREE.Group(); root.add(optGroup);
-function clearOpt(){ while(optGroup.children.length) optGroup.remove(optGroup.children[0]); }
 
-function buildA(){
-  const y = SL_H + J_H + OSB + 0.02;
-  const b = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.10, D), MAT.add);
-  b.position.set(WALL_X, y, 0); optGroup.add(b);
-  for (let i=0;i<NJ-1;i++){
-    const z0 = joistZ[i], z1 = joistZ[i+1];
-    const blk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, (z1-z0)-0.12), MAT.add);
-    blk.position.set(WALL_X, y - 0.24, (z0+z1)/2); optGroup.add(blk);
-  }
-}
-function buildB(){
-  const b = new THREE.Mesh(new THREE.BoxGeometry(0.30, J_H, D), MAT.add);
-  b.position.set(WALL_X, SL_H + J_H/2, 0); optGroup.add(b);
-}
-function buildC(){
-  for (let i=0;i<=8;i++){
-    const z = -D/2 + i*(D/8);
-    const h = J_H + SL_H;
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, h, 0.22), MAT.add);
-    p.position.set(WALL_X, h/2, z); optGroup.add(p);
-  }
-}
-const builders = { A:buildA, B:buildB, C:buildC };
 
-const COPY = {
-  A: { title:'A — Bearing board under the sill', tag:'simplest', cls:'rec',
-       p:'A continuous 2x12 laid under the wall line, fastened down through the OSB into every joist and sleeper it crosses. Spreads the wall\u2019s line load across the whole frame.',
-       ul:['The wall crosses the joists perpendicular \u2014 this is the clean fit',
-           '1 \u00d7 2x12 \u00d7 10 ft, screwed down into each joist it crosses',
-           'Add blocking between joists under the wall line so nothing rocks',
-           'Cut from offcuts \u2014 no extra lumber needed'] },
-  B: { title:'B — Beam under the sill', tag:'strongest', cls:'',
-       p:'A deeper member under the sill spanning the joists. Same idea as A with more depth \u2014 useful if you want maximum stiffness.',
-       ul:['Costs a real 2x12 length, not an offcut',
-           'Keep the top edge level; taper the bottom to follow the slab',
-           'Overkill if the sleepers already bear the joists'] },
-  C: { title:'C — Posts / cribbing under the sill', tag:'only if soft', cls:'warn',
-       p:'Short blocks under the sill at each stud location, bearing down to a sleeper or the slab. Used where the taper leaves a visible gap.',
-       ul:['Only needed where there\u2019s a gap',
-           'Never let a post float on the OSB',
-           'Least material, most fiddly \u2014 measure flatness first'] },
-};
+const STEPS = [
+ {t:'Stage 0 — clean the slab, lay the sleepers', tag:'start', cls:'rec',
+  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run). Lay 5 × 2x6 PTDF sleepers FLAT — 1.5" tall, 5.5" face down — running the 10-ft width. First near edge ~12" from the existing short wall, last ~6" clear of the new wall line. That gives 42.1" centres.',
+  ul:['Shim anything that hangs over the slope BEFORE anchoring — a rocking sleeper is permanent',
+      'Anchor each sleeper to the slab (powder-actuated, or adhesive + mechanical per your slab)',
+      'Straightedge the top edges level before anything goes on top',
+      'Amber = sleepers · grey = slab'] },
+ {t:'Stage 1 — tapered joists seated on the sleepers', tag:'frame', cls:'',
+  p:'Run 2x12 PTDF joists the 16-ft direction, 16" o.c. (9 of them). Taper the bottom to follow the slab so the ends bear; keep the top edge level. Each joist seats ON every sleeper it crosses — the sleeper carries it, the slab carries the ends.',
+  ul:['Notch the joist bottom at each crossing so it seats rather than spans over',
+      'Keep the notch shallow — the slab takes the load, the notch is for seating',
+      'Tan = joists · amber = sleepers'] },
+ {t:'Stage 2 — A34 strap ties at every crossing', tag:'tie', cls:'',
+  p:'One A34 at each joist/sleeper crossing: 9 joists × 5 sleepers = 45 ties. U-shaped — top leg on the joist face, two legs down the sides, bottom leg under the sleeper.',
+  ul:['A34 is an UPLIFT tie: it stops joists lifting or rolling, it adds no stiffness',
+      'Fasten the strap flat; don\'t bend it sharp around corners',
+      'Steel blue = ties'] },
+ {t:'Stage 3 — cross joists and the wall sill', tag:'wall bearing', cls:'rec',
+  p:'At the new short end, two cross joists run the 10-ft width under the sill line, so the wall bears continuously instead of on one joist. The sill lands on those and the 10 × 9 wall frames up from there.',
+  ul:['Fasten through the joists into the cross joists',
+      'Reserve the 32" rough opening for the future 30" door while framing',
+      'Blue = sill line · tan = cross joists'] },
+ {t:'Stage 4 — 23/32 T&G subfloor', tag:'deck', cls:'',
+  p:'8 panels of 23/32 T&G OSB over the frame. Screw AND glue: 2" bugles at every crossing, glue the tongue-and-groove seams and the perimeter.',
+  ul:['Glue is what stops the taper telegraphing through the LVP later',
+      'Long edges over joists where you can',
+      'Cream = OSB deck'] },
+ {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
+  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — no adhesive, and no self-leveler unless the straightedge says so.',
+  ul:['¼" expansion gap all round, including against the new wall',
+      'Straightedge first: nothing over ±3/16" in 10 ft means no skim coat',
+      'Garage slabs bleed moisture — 6-mil poly under the joists if you can still reach it'] },
+];
 
 const sheet = document.getElementById('sheet');
+const side = document.getElementById('side');
 function renderSheet(k){
-  const c = COPY[k];
+  const c = STEPS[k];
   const tag = c.cls ? `<span class="tag ${c.cls}">${c.tag}</span>` : '';
-  sheet.innerHTML = `<h2>${c.title} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x=>`<li>${x}</li>`).join('')}</ul>
-    <div class="note"><b>Build order:</b> anchor sleepers \u2192 set tapered joists on them \u2192 notch and strap each crossing \u2192 screw and glue the T&amp;G \u2192 straightedge check \u2192 click LVP with a \u00bc" perimeter gap.</div>
-    <div class="key"><b>tan</b> joists · <b>amber</b> sleepers · <b>steel</b> A34 ties · <b>blue</b> sill line · <b>orange</b> added bearing</div>`;
+  const body = `<h2>${c.t} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  sheet.innerHTML = body + `<div class="note">Stage ${k + 1} of ${STEPS.length} — step through the build with the tabs under the model.</div>`;
+  side.innerHTML = `<div class="opt on"><h2>${c.t} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x => `<li>${x}</li>`).join('')}</ul></div>
+    <div class="note"><b>Build order:</b> sleepers → joists seated and notched → A34 ties at every crossing → cross joists and sill → T&amp;G deck screwed and glued → wall up, click LVP floating.</div>
+    <div class="key"><b>grey</b> slab · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 ties · <b>blue</b> sill line · <b>cream</b> OSB deck</div>`;
 }
 
-let current = 'A';
-function setOpt(k){
-  current = k; clearOpt(); builders[k]();
-  document.querySelectorAll('[data-opt]').forEach(el => el.classList.toggle('on', el.dataset.opt===k));
+let current = 0;
+function setStep(k){
+  current = k;
+  document.querySelectorAll('[data-step]').forEach(el => el.classList.toggle('on', +el.dataset.step === k));
   renderSheet(k);
+  applyStage(k);
   renderer.render(scene, camera);
 }
-document.querySelectorAll('[data-opt]').forEach(el => {
-  el.addEventListener('click', () => setOpt(el.dataset.opt));
-  el.addEventListener('touchstart', e => { e.preventDefault(); setOpt(el.dataset.opt); }, {passive:false});
+document.querySelectorAll('[data-step]').forEach(el => {
+  el.addEventListener('click', () => setStep(+el.dataset.step));
+  el.addEventListener('touchstart', e => { e.preventDefault(); setStep(+el.dataset.step); }, {passive:false});
 });
-setOpt('A');
+setStep(0);
 
 // ---- camera controls ----
 let theta = 0.9, phi = 0.85, dist = 27;
