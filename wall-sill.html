@@ -105,7 +105,7 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
 // ---- dimensions in feet ----
 const W = 16, D = 10;            // space: 16 ft (joist run) x 10 ft (width)
 const SLOPE = 0.2083;            // 8.5" - 6" = 2.5" over 16 ft
-const SL_H = 1.5;                // 2x6 sleeper, FLAT: 1.5" tall -> 0.125 ft
+const SL_H = 0.125;               // 2x6 sleeper FLAT: 1.5" tall = 0.125 ft
 const J_H  = 0.9375;             // 2x12 joist: 11.25" -> 0.9375 ft
 const J_W  = 0.1146;             // 1.5" actual width... use 1.5" = 0.125; keep visual 0.115
 const OSB  = 0.06;               // 23/32 ~ 0.72" -> use 0.06 ft visual
@@ -113,9 +113,6 @@ const WALL_H = 9;
 
 // sleeper spacing: 5 sleepers evenly across the 10-ft width
 const NSLEEP = 5;
-const sleepZ = [];
-for (let i=0;i<NSLEEP;i++) sleepZ.push(-D/2 + (i+1)*(D/(NSLEEP+1)));   // 1.667, 3.333, 5, 6.667, 8.333 offset -> relative to -5
-// -> actual z: -3.333, -1.667, 0, 1.667, 3.333
 
 scene.add(new THREE.AmbientLight(0xffffff, 0.5));
 const dl = new THREE.DirectionalLight(0xffffff, 0.95); dl.position.set(9,16,7); scene.add(dl);
@@ -164,36 +161,9 @@ const gSlab = stageGroup(0);
 // slab height at a given x (feet, 0 at x=-8)
 const slabY = x => -((x + 8) / 16) * SLOPE;
 
-// ---- 5 sleepers, FLAT, running the 10-ft width (perpendicular to joists) ----
-// laid on the slab: bottom follows the slope, so each sleeper is a wedge-ish box whose
-// underside matches the slab. Simplest honest visual: a box sitting on the slab, rotated
-// to the slope, spanning the 10-ft width.
-const SLEEP_W = 0.125;           // 2x6 flat: 1.5" wide across the joist run... use 5.5" -> 0.458
-const SLEEP_BEAR = 0.458;        // 5.5" actual face bearing on the slab
-for (const z of sleepZ){
-  // sleeper runs along z (the 10-ft width), so its length is D and its cross-section is SLEEP_BEAR x SL_H
-  const segs = 8;
-  const g = new THREE.BoxGeometry(SLEEP_BEAR, SL_H, D, 1, 1, segs);
-  const p = g.attributes.position;
-  for (let v=0; v<p.count; v++){
-    if (p.getY(v) < 0){                       // bottom face follows the slab slope
-      const zz = p.getZ(v);                   // -5..5
-      const xAt = 0;                          // sleepers sit at x=0 line? no -> they run along z at various x
-      p.setY(v, p.getY(v));                   // handled by group transform below
-    }
-  }
-  g.computeVertexNormals();
-  const m = new THREE.Mesh(g, MAT.sleep);
-  // place each sleeper along the x axis at evenly spaced positions across the 16-ft run
-  // (5 sleepers evenly spaced between joists: x = -8 + k*(16/6))
-  m.position.set(0, SL_H/2, 0);
-  root.add(m);
-}
-// NOTE: sleepers run PERPENDICULAR to the joists, i.e. along the 10-ft width, and are
-// distributed evenly ALONG the 16-ft run. Rebuild them properly below.
-while (root.children.length) root.remove(root.children[root.children.length-1]);
 
-// rebuild: slab
+
+// slab (stage 0)
 {
   const g = new THREE.PlaneGeometry(W, D, 24, 14); g.rotateX(-Math.PI/2);
   const p = g.attributes.position;
@@ -208,8 +178,11 @@ while (root.children.length) root.remove(root.children[root.children.length-1]);
 const SLEEP_T = 5.5/12;          // 5.5" along the joist run, in feet
 const sleepX = [];
 {
-  const first = 12.0/12 + SLEEP_T/2;      // 1" + half a sleeper
-  const last  = (16*12 - 6 - 5.5)/12 + SLEEP_T/2;  // 6" clear for the new wall + sill
+  // measured from the EXISTING short wall at x = -8 ft, in feet throughout:
+  //   first sleeper: near edge 12" (1 ft) off that wall  -> centre = -8 + 1 + SLEEP_T/2
+  //   last sleeper:  near edge 6" clear of the new wall line -> centre = -8 + (16 - 0.5) - SLEEP_T/2
+  const first = -8 + 1.0 + SLEEP_T/2;
+  const last  = -8 + (W - 0.5) - SLEEP_T/2;
   for (let i=0;i<NSLEEP;i++) sleepX.push(first + i*((last-first)/(NSLEEP-1)));
 }
 for (const x of sleepX){
@@ -295,10 +268,10 @@ const WALL_X = -W/2 + 0.5;
 const CROSS_Z = [-D/2 + 1.2, D/2 - 1.2];   // two cross joists under the sill line
 const CROSS_LEN = D - 0.6;                   // spans nearly the full width
 for (const z of CROSS_Z){
-  const g = new THREE.BoxGeometry(CROSS_LEN, J_H, J_W);
+  // runs the 10-ft width: thin in x, tall in y, long in z — no rotation needed
+  const g = new THREE.BoxGeometry(J_W, J_H, CROSS_LEN);
   const m = new THREE.Mesh(g, MAT.joist);
-  m.rotation.y = Math.PI/2;                 // now runs along z (the width)
-  m.position.set(WALL_X + 0.35, SL_H + J_H - J_H/2, z);   // tucked under the sill, on the joist line
+  m.position.set(WALL_X + 0.5, SL_H + J_H/2, z);   // just inboard of the sill line, on the joist
   addTo(gSill, m);
 }
 
