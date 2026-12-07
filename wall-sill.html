@@ -285,26 +285,32 @@ for (const z of joistZ){
     // and be visible from above. The joist occupies z in [z-J_W/2, z+J_W/2]; the tie's
     // corner is at the joist's -z face, the vertical leg nails up that face, and the
     // horizontal leg extends further -z onto the exposed sleeper, clear of the joist.
-    const zFace = z - J_W/2;                 // joist -z face
-    // Vertical leg: against the joist -z face, rising from the sleeper top.
+    // Tie side: every joist gets its tie on the -z side EXCEPT the joist nearest the
+    // +z (right) edge, which flips to the +z side so the tie stays inside the room
+    // instead of sticking out past the edge. (Sasha, 2026-12-07 15:50 PST.)
+    const zMax = Math.max(...joistZ);
+    const flip = (z === zMax) ? 1 : -1;      // +1 -> ties on the +z side
+    const zFace = flip < 0 ? z - J_W/2 : z + J_W/2;   // the joist face the tie attaches to
+    // Vertical leg: against that joist face, rising from the sleeper top.
     const vLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, legL, th * 2), MAT.tie);
-    vLeg.position.set(x, sTop + legL/2, zFace - th);   // up the joist -z face
+    vLeg.position.set(x, sTop + legL/2, zFace + flip * th);   // up the joist face
     addTo(gTie, vLeg);
-    // Horizontal leg: flat on the sleeper top, extending -z, entirely clear of the joist
-    // footprint. Raised slightly and made thicker so it reads as steel, not a shadow.
+    // Horizontal leg: flat on the sleeper top, extending away from the joist on the
+    // flip side, entirely clear of the joist footprint. Raised slightly so it reads
+    // as steel, not a shadow.
     const hLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, th * 2, legL), MAT.tie);
-    hLeg.position.set(x, sTop + th + 0.004, zFace - legL/2);   // visible on the sleeper
+    hLeg.position.set(x, sTop + th + 0.004, zFace + flip * legL/2);   // visible on sleeper
     addTo(gTie, hLeg);
     // nail holes: 4 on the vertical leg, 3 on the horizontal leg (per the photo)
     for (let n=0; n<4; n++){
       const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
       nh.rotation.x = Math.PI/2;
-      nh.position.set(x, sTop + 0.02 + n * (legL - 0.04)/3, zFace - th - 0.001);
+      nh.position.set(x, sTop + 0.02 + n * (legL - 0.04)/3, zFace + flip * (th + 0.001));
       addTo(gTie, nh);
     }
     for (let n=0; n<3; n++){
       const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
-      nh.position.set(x, sTop + th * 2 + 0.006, zFace - 0.02 - n * (legL - 0.04)/2);
+      nh.position.set(x, sTop + th * 2 + 0.006, zFace + flip * (0.02 + n * (legL - 0.04)/2));
       addTo(gTie, nh);
     }
   }
