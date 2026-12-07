@@ -231,7 +231,14 @@ for (const x of sleepX){
 const gJoist = stageGroup(1);
 const NJ = 9;
 const joistZ = [];
-for (let i=0;i<NJ;i++) joistZ.push(-D/2 + (i+0.5)*(D/NJ));   // -4.44 .. +4.44
+// Outer joists ~1" setback from the long edges (centre lines at +/-59"), the rest spread
+// at equal 14.75" o.c. across the remaining span. (Sasha, 2026-12-07 15:21 PST.)
+{
+  const D_in = D * 12;            // 120"
+  const setback = 1.0;            // 1" from each edge to the outer centre line
+  const oc = (D_in - 2*setback) / (NJ - 1);   // 14.75" o.c.
+  for (let i=0;i<NJ;i++) joistZ.push((-D_in/2 + setback + i*oc) / 12);  // feet
+}
 
 const gTie = stageGroup(2);
 // Cross-joist cut-back: the longitudinal joists stop 3" short of the high-end wall so
