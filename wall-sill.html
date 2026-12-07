@@ -234,22 +234,29 @@ const joistZ = [];
 for (let i=0;i<NJ;i++) joistZ.push(-D/2 + (i+0.5)*(D/NJ));   // -4.44 .. +4.44
 
 const gTie = stageGroup(2);
+// Cross-joist cut-back: the longitudinal joists stop 3" short of the high-end wall so
+// the cross joists (cut to 10', flush with the space edge) occupy that end. Top of all
+// joists flush and level at y = J_H.
+const CUT_BACK = 0.25;            // 3" of the longitudinal joists cut back at the high end
+const X_HIGH = W/2;               // +8 ft, the slab edge / high end of the space
+
 for (const z of joistZ){
-  // joist body: box along x, top level at JOIST_H, bottom tapered to follow the slab
+  // joist body: box along x from -W/2 to (W/2 - CUT_BACK), top level at J_H, bottom
+  // tapered to follow the slab. Taper uses absolute slab coordinates so it still matches.
   const segs = 16;
-  const g = new THREE.BoxGeometry(W, J_H, J_W, segs, 1, 1);
+  const jLen = W - CUT_BACK;
+  const g = new THREE.BoxGeometry(jLen, J_H, J_W, segs, 1, 1);
   const pos = g.attributes.position;
   for (let v=0; v<pos.count; v++){
     if (pos.getY(v) < 0){
-      const x = pos.getX(v);                       // -8..8
-      const drop = ((x + 8)/16) * SLOPE;           // 0 at -8, SLOPE at +8
+      const xAbs = pos.getX(v) - CUT_BACK/2;       // convert local -> absolute slab x
+      const drop = ((xAbs + 8)/16) * SLOPE;
       pos.setY(v, pos.getY(v) - drop);
     }
   }
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, MAT.joist);
-  m.position.set(0, J_H/2, z);   // tapered bottom bears on the SLOPED SLAB;
-                              // notched at each sleeper crossing so it passes through
+  m.position.set(-CUT_BACK/2, J_H/2, z);   // centred so it spans [-W/2, W/2 - CUT_BACK]
   addTo(gJoist, m);
 
   // stage 2: A34 ANGLE PLATES at every joist/sleeper crossing.
@@ -303,16 +310,18 @@ const WALL_X = W/2 - 0.5;   // HIGH end of the slope (8.5" side)
 const CROSS_Z = [-D/2 + 1.2, D/2 - 1.2];   // two cross joists under the sill line
 const CROSS_LEN = D - 0.6;                   // spans nearly the full width
 // Cross joists: a PAIR of 2x12s tied together, standing on edge, bearing directly on
-// the slab (not on the longitudinal joists). They run the 10-ft width and reach from
-// the slab up to the sill line. Height = J_H (one 2x12 depth); the pair is two boards
-// side by side in x for bearing width.
-const BEAM_H = J_H;                              // 2x12 on edge = 11.25" = 0.9375 ft
+// the slab at the HIGH end. Cut to 10' (the full width D) so they do not protrude;
+// outer face flush with the space edge at x = +W/2. Their TOP is cut flush with the
+// longitudinal joist tops (y = J_H) so the whole frame ends level. The longitudinal
+// joists are cut back 3" (CUT_BACK) to make room for them.
+const BEAM_H = J_H - slabY(X_HIGH - J_W/2);      // slab-to-joist-top height at that end
 const BEAM_W = J_W * 2 + 0.01;                   // pair side by side + a hair of gap
+const BEAM_CX = X_HIGH - BEAM_W/2;               // outer face flush with the space edge
 for (const z of CROSS_Z){
   for (const dx of [-BEAM_W/4, BEAM_W/4]){
-    const g = new THREE.BoxGeometry(J_W, BEAM_H, CROSS_LEN);
+    const g = new THREE.BoxGeometry(J_W, BEAM_H, D);   // length = D = 10 ft exactly
     const m = new THREE.Mesh(g, MAT.joist);
-    const sx = WALL_X - 0.5 + dx;                // inboard of the wall line
+    const sx = BEAM_CX + dx;
     const sy = slabY(sx) + BEAM_H/2;             // bottom edge on the slab
     m.position.set(sx, sy, z);
     addTo(gSill, m);
@@ -351,10 +360,11 @@ const STEPS = [
       'One plate per face per crossing — two plates if the joint is critical',
       'Steel blue = angle plates'] },
  {t:'Stage 3 — cross joists and the wall sill', tag:'wall bearing', cls:'rec',
-  p:'At the HIGH end of the slope (8.5" side), a PAIR of 2x12s tied together forms a beam that bears edge-on-slab — not on the longitudinal joists. Two of these beams run the 10-ft width under the sill line. The wall frames up from there on the thickest part of the slab.',
-  ul:['Beams bear directly on the concrete, not on the 2x12 joist frame',
-      'Pair tied together (A34 or equivalent) so they act as one member',
-      'Reserve the 32" rough opening for the future 30" door while framing',
+  p:'At the HIGH end (8.5" side), a PAIR of 2x12s tied together forms a beam bearing edge-on-slab, cut to 10\' so it sits flush with the space edge and does not protrude. The longitudinal joists are cut back 3" to make room; the cross joists are cut so their TOP is flush with the joist tops — the whole frame ends level. The wall frames up from there.',
+  ul:['Cross joists bear directly on the concrete at the high end, not on the joist frame',
+      'Cut the cross joists to 10\' exactly; outer face flush with the space edge',
+      'Cut back the longitudinal joists 3" so the tops finish flush and level',
+      'Pair tied together (A34 angle plates) so they act as one member',
       'Blue = sill line · tan = cross joists (pair)'] },
  {t:'Stage 4 — 23/32 T&G subfloor', tag:'deck', cls:'',
   p:'8 panels of 23/32 T&G OSB over the frame. Screw AND glue: 2" bugles at every crossing, glue the tongue-and-groove seams and the perimeter.',
