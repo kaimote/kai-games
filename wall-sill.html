@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garage raised floor — wall sill bearing, 3 options</title>
+<style>
+  :root { --bg:#12141a; --panel:#1b1e27; --ink:#e8e6df; --dim:#9a978d; --line:#2e323d;
+          --wood:#b98a52; --wood2:#8a6236; --steel:#7fb2d9; --warn:#e0a44a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header { padding:18px 22px 10px; border-bottom:1px solid var(--line); }
+  h1 { font-size:17px; margin:0 0 6px; letter-spacing:.02em; }
+  .sub { color:var(--dim); font-size:13px; }
+  .wrap { display:grid; grid-template-columns: 1fr 340px; gap:0; height:calc(100vh - 78px); }
+  #stage { position:relative; background:#0d0f14; }
+  #stage canvas { display:block; }
+  .hud { position:absolute; left:14px; top:12px; font-size:12px; color:var(--dim);
+         background:rgba(13,15,20,.72); padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
+  .side { border-left:1px solid var(--line); overflow-y:auto; padding:16px 18px 40px; }
+  .opt { border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:14px;
+         background:var(--panel); cursor:pointer; }
+  .opt:hover { border-color:#4a5162; }
+  .opt.on { border-color:var(--steel); box-shadow:0 0 0 1px rgba(127,178,217,.25) inset; }
+  .opt h2 { font-size:14px; margin:0 0 6px; }
+  .opt p { margin:0 0 8px; font-size:13px; color:#c9c6bd; }
+  .opt ul { margin:0; padding-left:18px; font-size:12.5px; color:var(--dim); }
+  .opt ul li { margin-bottom:3px; }
+  .tag { display:inline-block; font-size:11px; padding:2px 7px; border-radius:20px;
+         border:1px solid var(--line); color:var(--dim); margin-left:6px; }
+  .tag.rec { color:#9fd6a8; border-color:#3d6b48; }
+  .tag.warn { color:var(--warn); border-color:#6b5326; }
+  .note { font-size:12px; color:var(--dim); border-top:1px solid var(--line); padding-top:12px; margin-top:6px; }
+  .key { font-size:12px; color:var(--dim); margin-top:10px; }
+  .key b { color:var(--ink); font-weight:600; }
+  @media (max-width: 900px) { .wrap { grid-template-columns:1fr; height:auto; } #stage{height:60vh;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Garage raised floor — what goes under the new wall's sill plate</h1>
+  <div class="sub">10 × 16 ft space · 2x12 PTDF joists running the 16-ft direction, bearing the full length on a sloped slab (6"→8.5") · 23/32 T&G OSB · click LVP · new partition wall 10 ft × 9 ft</div>
+</header>
+<div class="wrap">
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div class="hud">drag = orbit · wheel = zoom · click an option on the right</div>
+  </div>
+  <div class="side">
+    <div class="opt on" data-opt="A">
+      <h2>A — Bearing board under the sill <span class="tag rec">simplest</span></h2>
+      <p>A continuous 2x12 laid under the wall line, fastened down through the OSB into every joist it crosses. Spreads the wall's line load across several joists instead of one.</p>
+      <ul>
+        <li>Best when the wall runs <b>parallel</b> to the joists (fewer crossings)</li>
+        <li>1 × 2x12 × 10 ft, screwed 16" o.c. into joists</li>
+        <li>Add blocking between joists under the wall line so nothing rocks</li>
+        <li>Nothing structural changes — it just stops the floor flexing under the wall</li>
+      </ul>
+    </div>
+    <div class="opt" data-opt="B">
+      <h2>B — Doubled joists under the sill <span class="tag">strongest</span></h2>
+      <p>Sister a second 2x12 to every joist that falls under the wall line, full length. The wall then lands on doubled lumber instead of single.</p>
+      <ul>
+        <li>Best when the wall runs <b>perpendicular</b> to the joists, or you want max stiffness</li>
+        <li>Costs ~5–7 extra 2x12 lengths (you have 4 × 12-ft spare joists — may need more)</li>
+        <li>Keep the top edge level; taper the bottom to follow the slab</li>
+        <li>Overkill if the slab already bears continuously — but it removes all doubt</li>
+      </ul>
+    </div>
+    <div class="opt" data-opt="C">
+      <h2>C — Posts / cribbing under the sill <span class="tag warn">only if soft</span></h2>
+      <p>Short blocks or adjustable posts under the sill line at each stud location, bearing on the slab. Used when the slab is uneven enough that a board can't sit flat.</p>
+      <ul>
+        <li>Only needed where the taper leaves a gap under the board</li>
+        <li>Shim + seal to the slab; don't let a post float on the OSB</li>
+        <li>Least material, most fiddly — measure flatness first</li>
+      </ul>
+    </div>
+    <div class="note">
+      <b>Check before choosing:</b> lay a straightedge along the wall line on the finished subfloor.
+      If nothing exceeds ±3/16" over 10 ft, option A is enough and B/C are insurance you don't need.
+      The slab already bears the joists full length, so this is a stiffness question, not a load question.
+    </div>
+    <div class="key">
+      <b>wood</b> = joists / OSB · <b>blue</b> = the new wall's sill line · <b>orange</b> = added bearing
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.getElementById('c');
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, canvas });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0f14);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+
+// ---- dimensions (feet) ----
+const W = 16, D = 10, H = 1.0;      // floor 16 x 10, joist height ~11.25" -> use 0.94
+const JOIST_H = 0.94;
+const WALL_LEN = 10, WALL_H = 9;    // wall runs the 10-ft direction
+const SLOPE = 0.21;                 // 8.5" - 6" = 2.5" over 16 ft
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const dl = new THREE.DirectionalLight(0xffffff, 0.9);
+dl.position.set(8, 14, 6); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0x88aaff, 0.3);
+dl2.position.set(-8, 6, -6); scene.add(dl2);
+
+const MAT = {
+  wood:  new THREE.MeshStandardMaterial({ color:0xb98a52, roughness:.85 }),
+  wood2: new THREE.MeshStandardMaterial({ color:0x8a6236, roughness:.9 }),
+  osb:   new THREE.MeshStandardMaterial({ color:0xcbb98f, roughness:.95, transparent:true, opacity:.28 }),
+  wall:  new THREE.MeshStandardMaterial({ color:0x7fb2d9, roughness:.6, transparent:true, opacity:.55 }),
+  add:   new THREE.MeshStandardMaterial({ color:0xe07a20, roughness:.6, emissive:0x552200, emissiveIntensity:.35 }),
+  slab:  new THREE.MeshStandardMaterial({ color:0x3a3f4a, roughness:1 }),
+  grid:  new THREE.LineBasicMaterial({ color:0x2e323d }),
+};
+
+const root = new THREE.Group();
+scene.add(root);
+
+function box(w,h,d,mat,x,y,z){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  m.position.set(x,y,z); root.add(m); return m;
+}
+
+// ---- sloped slab ----
+{
+  const g = new THREE.PlaneGeometry(W, D, 16, 10);
+  g.rotateX(-Math.PI/2);
+  const p = g.attributes.position;
+  for (let i=0;i<p.count;i++){
+    const x = p.getX(i);                       // -8..8
+    p.setY(i, -((x+8)/16)*SLOPE);              // 0 at -8, -SLOPE at +8
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, MAT.slab);
+  m.position.y = -0.02; root.add(m);
+}
+
+// ---- joists running the 16-ft direction, 16" o.c. across the 10-ft depth ----
+const joistGroup = new THREE.Group(); root.add(joistGroup);
+const NJOIST = 9;
+const joistX = [];
+for (let i=0;i<NJOIST;i++){
+  const z = -D/2 + (i+0.5)*(D/NJOIST);
+  joistX.push(z);
+  // taper: bottom follows the slab slope, top stays level
+  const g = new THREE.BoxGeometry(W, JOIST_H, 0.11, 8, 1, 1);
+  const p = g.attributes.position;
+  for (let v=0; v<p.count; v++){
+    const x = p.getX(v);
+    if (p.getY(v) < 0) p.setY(v, p.getY(v) - ((x+8)/16)*SLOPE);
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, MAT.wood);
+  m.position.set(0, JOIST_H/2, z);
+  joistGroup.add(m);
+}
+
+// ---- OSB subfloor ----
+box(W, 0.06, D, MAT.osb, 0, JOIST_H + 0.03, 0);
+
+// ---- the new wall: sits at ONE SHORT END of the 16x10 space, spanning the 10-ft width.
+// Joists run the 16-ft direction (x), so the wall crosses all 9 joists perpendicular.
+const wallGroup = new THREE.Group(); root.add(wallGroup);
+const WALL_X = -W/2 + 0.5;   // near the -x short end, leaving a little toe space
+{
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, D), MAT.wall);
+  sill.position.set(WALL_X, JOIST_H + 0.09, 0); wallGroup.add(sill);
+  const studs = new THREE.Mesh(new THREE.BoxGeometry(0.06, WALL_H*0.12, D), MAT.wall);
+  studs.position.set(WALL_X, JOIST_H + 0.09 + WALL_H*0.06, 0); wallGroup.add(studs);
+}
+
+// ---- option-specific additions ----
+const optGroup = new THREE.Group(); root.add(optGroup);
+
+function clearOpt(){ while(optGroup.children.length) optGroup.remove(optGroup.children[0]); }
+
+function buildA(){
+  // bearing board under the sill, full wall length (spans the 10-ft width), screwed into every joist it crosses
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.10, D), MAT.add);
+  b.position.set(WALL_X, JOIST_H + 0.02, 0); optGroup.add(b);
+  // blocking between joists under the wall line
+  for (let i=0;i<NJOIST-1;i++){
+    const z0 = joistX[i], z1 = joistX[i+1];
+    const blk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.30, (z1-z0)-0.12), MAT.add);
+    blk.position.set(WALL_X, JOIST_H - 0.22, (z0+z1)/2); optGroup.add(blk);
+  }
+}
+function buildB(){
+  // wall crosses the joists perpendicular: add a header beam under the sill spanning the joists
+  const h = new THREE.Mesh(new THREE.BoxGeometry(0.30, JOIST_H, D), MAT.add);
+  h.position.set(WALL_X, JOIST_H/2 + 0.02, 0); optGroup.add(h);
+}
+function buildC(){
+  // posts under the sill at each stud location, bearing down to the slab
+  for (let i=0;i<=8;i++){
+    const z = -D/2 + i*(D/8);
+    const x = WALL_X;
+    const slabY = -((x+8)/16)*SLOPE;
+    const h = (JOIST_H - 0.10) - slabY;
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, h, 0.22), MAT.add);
+    p.position.set(x, slabY + h/2, z); optGroup.add(p);
+  }
+}
+
+const builders = { A:buildA, B:buildB, C:buildC };
+let current = 'A';
+function setOpt(k){
+  current = k; clearOpt(); builders[k]();
+  document.querySelectorAll('.opt').forEach(el => el.classList.toggle('on', el.dataset.opt===k));
+  // re-render one frame so the added geometry is visible without waiting for the RAF tick
+  renderer.render(scene, camera);
+}
+document.querySelectorAll('.opt').forEach(el => el.addEventListener('click', () => setOpt(el.dataset.opt)));
+setOpt('A');
+
+// ---- orbit controls (minimal, no dependency) ----
+let theta = 0.9, phi = 0.85, dist = 26;
+let dragging = false, px=0, py=0;
+canvas.addEventListener('pointerdown', e => { dragging=true; px=e.clientX; py=e.clientY; });
+addEventListener('pointerup', () => dragging=false);
+addEventListener('pointermove', e => {
+  if(!dragging) return;
+  theta -= (e.clientX-px)*0.008; phi -= (e.clientY-py)*0.008;
+  phi = Math.max(0.15, Math.min(1.5, phi)); px=e.clientX; py=e.clientY;
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(8, Math.min(60, dist + e.deltaY*0.02)); }, {passive:false});
+
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+function loop(){
+  requestAnimationFrame(loop);
+  camera.position.set(dist*Math.sin(phi)*Math.cos(theta), dist*Math.cos(phi), dist*Math.sin(phi)*Math.sin(theta));
+  camera.lookAt(0, JOIST_H*0.6, 0);
+  renderer.render(scene, camera);
+}
+loop();
+</script>
+</body>
+</html>
