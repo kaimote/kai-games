@@ -66,7 +66,7 @@
 <body>
 <header>
   <h1>Garage raised floor — 5 flat sleepers, notched joists, A34 ties</h1>
-  <div class="sub">10 × 16 ft · slab sloped 6"→8.5" · 5 × 2x6 sleepers flat, anchored, evenly spaced · 2x12 PTDF joists tapered to the slab, notched at each crossing · A34 strap tie at every joist/sleeper crossing · 23/32 T&G OSB · click LVP · wall at one short end</div>
+  <div class="sub">10 × 16 ft · slab sloped 6"→8.5" · 5 × 2x6 sleepers flat on the slab (no shims — horizontal movement prevention only) · 2x12 PTDF joists tapered to bear on the slab, notched at each crossing · A34 strap tie at every joist/sleeper crossing · 23/32 T&G OSB · click LVP · wall at one short end</div>
 </header>
 <div class="wrap">
   <div id="stage">
@@ -186,14 +186,13 @@ const sleepX = [];
   for (let i=0;i<NSLEEP;i++) sleepX.push(first + i*((last-first)/(NSLEEP-1)));
 }
 for (const x of sleepX){
+  // Straight on the slab, no shims: the slab slopes only along x, and each sleeper runs
+  // along z at a fixed x, so its underside is flat on the slab everywhere. Tops are NOT
+  // leveled — nothing bears on them. Their job is horizontal movement prevention.
   const g = new THREE.BoxGeometry(SLEEP_T, SL_H, D);
   const m = new THREE.Mesh(g, MAT.sleep);
-  m.position.set(x, SL_H/2, 0);
+  m.position.set(x, slabY(x) + SL_H/2, 0);
   addTo(gSlab, m);
-  // shim under the low end so a flat sleeper doesn't float over the sloped slab
-  const shimH = Math.max(0.01, Math.abs(slabY(x)));
-  const shim = new THREE.Mesh(new THREE.BoxGeometry(SLEEP_T, shimH, D), MAT.notch);
-  shim.position.set(x, -shimH/2 + 0.005, 0); addTo(gSlab, shim);
 }
 
 // ---- stage 1: joists, run the 16-ft direction, tapered to the slab ----
@@ -217,7 +216,8 @@ for (const z of joistZ){
   }
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, MAT.joist);
-  m.position.set(0, SL_H + J_H/2, z);   // joist bears ON the sleeper
+  m.position.set(0, J_H/2, z);   // tapered bottom bears on the SLOPED SLAB;
+                              // notched at each sleeper crossing so it passes through
   addTo(gJoist, m);
 
   // stage 2: A34 strap ties at every joist/sleeper crossing — U-shaped: top leg over the joist,
@@ -226,21 +226,22 @@ for (const z of joistZ){
   for (const x of sleepX){
     const tw = 0.30;                       // tie width along the joist
     const th = 0.022;                      // strap thickness (visible)
-    const jTop = SL_H + J_H;               // joist top face
-    const jBot = SL_H;                     // joist bottom = sleeper top
+    const jTop = J_H;                       // joist top face is flat at J_H
+    const sY = slabY(x);                    // slab height at this sleeper
     // top leg: across the joist, on its top face
     const top = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.14), MAT.tie);
     top.position.set(x, jTop + th/2, z);
     addTo(gTie, top);
-    // two side legs: down the joist faces, past the sleeper
+    // two side legs: down the joist faces, past the sleeper down to the slab
     for (const s of [-1, 1]){
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(tw, J_H + SL_H*0.6, th), MAT.tie);
-      leg.position.set(x, jTop - (J_H + SL_H*0.6)/2, z + s*(J_W/2 + 0.06));
+      const legH = jTop - sY + 0.06;
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(tw, legH, th), MAT.tie);
+      leg.position.set(x, jTop - legH/2, z + s*(J_W/2 + 0.06));
       addTo(gTie, leg);
     }
-    // bottom leg: under the sleeper
+    // bottom leg: under the sleeper, on the slab
     const bot = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.14), MAT.tie);
-    bot.position.set(x, SL_H*0.4 - th/2, z);
+    bot.position.set(x, sY - th/2, z);
     addTo(gTie, bot);
   }
 }
@@ -249,7 +250,7 @@ for (const z of joistZ){
 const gDeck = stageGroup(4);
 {
   const m = new THREE.Mesh(new THREE.BoxGeometry(W, OSB, D), MAT.osb);
-  m.position.set(0, SL_H + J_H + OSB/2, 0); addTo(gDeck, m);
+  m.position.set(0, J_H + OSB/2, 0); addTo(gDeck, m);
 }
 
 // ---- wall at one short end ----
@@ -257,9 +258,9 @@ const gSill = stageGroup(3);
 const WALL_X = -W/2 + 0.5;
 {
   const sill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, D), MAT.wall);
-  sill.position.set(WALL_X, SL_H + J_H + OSB + 0.03, 0); addTo(gSill, sill);
+  sill.position.set(WALL_X, 2*J_H + 0.03, 0); addTo(gSill, sill);
   const studs = new THREE.Mesh(new THREE.BoxGeometry(0.06, WALL_H*0.12, D), MAT.wall);
-  studs.position.set(WALL_X, SL_H + J_H + OSB + 0.03 + WALL_H*0.06, 0); addTo(gSill, studs);
+  studs.position.set(WALL_X, 2*J_H + 0.03 + WALL_H*0.06, 0); addTo(gSill, studs);
 }
 
 // ---- the two cross joists that bear under the wall (called out by Sasha) ----
@@ -271,7 +272,7 @@ for (const z of CROSS_Z){
   // runs the 10-ft width: thin in x, tall in y, long in z — no rotation needed
   const g = new THREE.BoxGeometry(J_W, J_H, CROSS_LEN);
   const m = new THREE.Mesh(g, MAT.joist);
-  m.position.set(WALL_X + 0.5, SL_H + J_H/2, z);   // just inboard of the sill line, on the joist
+  m.position.set(WALL_X + 0.5, J_H + J_H/2, z);   // stacked on the joist frame, under the sill
   addTo(gSill, m);
 }
 
@@ -280,19 +281,19 @@ for (const z of CROSS_Z){
 
 const STEPS = [
  {t:'Stage 0 — clean the slab, lay the sleepers', tag:'start', cls:'rec',
-  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run). Lay 5 × 2x6 PTDF sleepers FLAT — 1.5" tall, 5.5" face down — running the 10-ft width. First near edge ~12" from the existing short wall, last ~6" clear of the new wall line. That gives 42.1" centres.',
-  ul:['Shim anything that hangs over the slope BEFORE anchoring — a rocking sleeper is permanent',
+  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run). Lay 5 × 2x6 PTDF sleepers FLAT — straight on the slab, NO shims, tops NOT leveled. The slab slopes only along the joist run and each sleeper crosses it at a fixed x, so every underside sits flat with nothing to shim. First near edge ~12" from the existing short wall, last ~6" clear of the new wall line: 42.1" centres. Nothing bears on these — they exist to stop the frame shifting horizontally.',
+  ul:['No shims, no leveling: a sleeper at a fixed x is level across the width by geometry',
       'Anchor each sleeper to the slab (powder-actuated, or adhesive + mechanical per your slab)',
-      'Straightedge the top edges level before anything goes on top',
+      'Their job is horizontal movement prevention — bearing comes from the slab under the joists',
       'Amber = sleepers · grey = slab'] },
- {t:'Stage 1 — tapered joists seated on the sleepers', tag:'frame', cls:'',
-  p:'Run 2x12 PTDF joists the 16-ft direction, 16" o.c. (9 of them). Taper the bottom to follow the slab so the ends bear; keep the top edge level. Each joist seats ON every sleeper it crosses — the sleeper carries it, the slab carries the ends.',
-  ul:['Notch the joist bottom at each crossing so it seats rather than spans over',
-      'Keep the notch shallow — the slab takes the load, the notch is for seating',
+ {t:'Stage 1 — tapered joists on the slab, notched at the sleepers', tag:'frame', cls:'',
+  p:'Run 2x12 PTDF joists the 16-ft direction, 16" o.c. (9 of them). Taper the bottom to follow the slab so they bear along its full length; keep the top edge level. At every sleeper crossing the joist is NOTCHED so the sleeper passes through without lifting the joist — the sleepers carry nothing.',
+  ul:['Notch depth = the sleeper height (1.5"); the joist keeps bearing on the slab through the notch',
+      'Nothing bears on the sleepers — they restrain horizontal movement, the slab carries the load',
       'Tan = joists · amber = sleepers'] },
  {t:'Stage 2 — A34 strap ties at every crossing', tag:'tie', cls:'',
-  p:'One A34 at each joist/sleeper crossing: 9 joists × 5 sleepers = 45 ties. U-shaped — top leg on the joist face, two legs down the sides, bottom leg under the sleeper.',
-  ul:['A34 is an UPLIFT tie: it stops joists lifting or rolling, it adds no stiffness',
+  p:'One A34 at each joist/sleeper crossing: 9 joists × 5 sleepers = 45 ties. U-shaped — top leg on the joist face, two legs down the sides, bottom leg under the sleeper onto the slab. The tie is what actually couples the frame: sleepers alone only stop sliding; the ties make joist and sleeper move as one.',
+  ul:['A34 is an UPLIFT/horizontal tie: it stops joists lifting, rolling or sliding off the sleepers',
       'Fasten the strap flat; don\'t bend it sharp around corners',
       'Steel blue = ties'] },
  {t:'Stage 3 — cross joists and the wall sill', tag:'wall bearing', cls:'rec',
@@ -320,7 +321,7 @@ function renderSheet(k){
   const body = `<h2>${c.t} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x => `<li>${x}</li>`).join('')}</ul>`;
   sheet.innerHTML = body + `<div class="note">Stage ${k + 1} of ${STEPS.length} — step through the build with the tabs under the model.</div>`;
   side.innerHTML = `<div class="opt on"><h2>${c.t} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x => `<li>${x}</li>`).join('')}</ul></div>
-    <div class="note"><b>Build order:</b> sleepers → joists seated and notched → A34 ties at every crossing → cross joists and sill → T&amp;G deck screwed and glued → wall up, click LVP floating.</div>
+    <div class="note"><b>Build order:</b> sleepers flat on the slab (no shims, horizontal restraint only) → joists tapered to the slab, notched at every crossing → A34 ties at all 45 crossings → cross joists and sill → T&amp;G deck screwed and glued → wall up, click LVP floating.</div>
     <div class="key"><b>grey</b> slab · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 ties · <b>blue</b> sill line · <b>cream</b> OSB deck</div>`;
 }
 
@@ -385,7 +386,7 @@ resize();
 function loop(){
   requestAnimationFrame(loop);
   camera.position.set(dist*Math.sin(phi)*Math.cos(theta), dist*Math.cos(phi), dist*Math.sin(phi)*Math.sin(theta));
-  camera.lookAt(0, (SL_H + J_H)*0.5, 0);
+  camera.lookAt(0, J_H*0.5, 0);
   renderer.render(scene, camera);
 }
 loop();
