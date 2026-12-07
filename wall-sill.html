@@ -219,32 +219,25 @@ while (root.children.length) root.remove(root.children[root.children.length-1]);
   const m = new THREE.Mesh(g, MAT.slab); m.position.y = -0.02; root.add(m);
 }
 
-// sleepers: 5, flat, running the 10-ft width, evenly spaced along the 16-ft run
-const sleeperX = [];
-for (let i=0;i<NSLEEP;i++) sleeperX.push(-8 + (i+1)*(16/(NSLEEP+1)));  // -5.33, -2.67, 0, 2.67, 5.33
-for (const x of sleeperX){
-  const g = new THREE.BoxGeometry(SLEEP_BEAR, SL_H, D, 1, 1, 1);
-  const p = g.attributes.position;
-  for (let v=0; v<p.count; v++){
-    if (p.getY(v) < 0) p.setY(v, p.getY(v));  // keep flat top level; underside wedged below
-  }
-  g.computeVertexNormals();
+// sleepers: 5, FLAT (1.5" tall, 5.5" along the joist run), running the 10-ft width.
+// First sleeper's near edge ~12" from the existing short-edge wall; last near the NEW wall.
+// -> centres at 14.75", 56.88", 99.00", 141.12", 183.25" from the existing wall (42.12" o.c.)
+const SLEEP_T = 5.5/12;          // 5.5" along the joist run, in feet
+const sleepX = [];
+{
+  const first = 12.0/12 + SLEEP_T/2;      // 1" + half a sleeper
+  const last  = (16*12 - 6 - 5.5)/12 + SLEEP_T/2;  // 6" clear for the new wall + sill
+  for (let i=0;i<NSLEEP;i++) sleepX.push(first + i*((last-first)/(NSLEEP-1)));
+}
+for (const x of sleepX){
+  const g = new THREE.BoxGeometry(SLEEP_T, SL_H, D);
   const m = new THREE.Mesh(g, MAT.sleep);
-  // wedge the bottom to the slab: shift bottom verts down by the slab delta across the 10-ft width
-  const pos = g.attributes.position;
-  for (let v=0; v<pos.count; v++){
-    if (pos.getY(v) < 0){
-      const zz = pos.getZ(v);                 // -5..5
-      pos.setY(v, pos.getY(v) - (slabY(x) * 0)); // sleeper is level; slab slope handled by shim visual
-    }
-  }
-  g.computeVertexNormals();
   m.position.set(x, SL_H/2, 0);
   root.add(m);
-  // shim visual under the low end so it doesn't float over the slope
-  const shimH = Math.abs(slabY(x)) * 0.5 + 0.02;
-  const shim = new THREE.Mesh(new THREE.BoxGeometry(SLEEP_BEAR, shimH, D), MAT.notch);
-  shim.position.set(x, -shimH/2 + 0.01, 0); root.add(shim);
+  // shim under the low end so a flat sleeper doesn't float over the sloped slab
+  const shimH = Math.max(0.01, Math.abs(slabY(x)));
+  const shim = new THREE.Mesh(new THREE.BoxGeometry(SLEEP_T, shimH, D), MAT.notch);
+  shim.position.set(x, -shimH/2 + 0.005, 0); root.add(shim);
 }
 
 // ---- joists: run the 16-ft direction, tapered to the slab, NOTCHED where they cross sleepers ----
@@ -266,27 +259,30 @@ for (const z of joistZ){
   }
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, MAT.joist);
-  m.position.set(0, J_H/2, z);
+  m.position.set(0, SL_H + J_H/2, z);   // joist bears ON the sleeper
   root.add(m);
 
   // A34 strap ties at every joist/sleeper crossing — U-shaped: top leg over the joist,
-  // two legs down the faces, wrapping under the sleeper.
-  for (const x of sleeperX){
-    const tw = 0.34;                       // tie width along the joist
-    const th = 0.018;                      // strap thickness
-    // top leg: spans the joist width, sits on the joist top face
-    const top = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.10), MAT.tie);
-    top.position.set(x, J_H + th/2, z);
+  // two legs down the faces, wrapping under the sleeper. Sleeper top is at SL_H (1.5"),
+  // joist sits ON the sleeper, so the joist top is at SL_H + J_H.
+  for (const x of sleepX){
+    const tw = 0.30;                       // tie width along the joist
+    const th = 0.022;                      // strap thickness (visible)
+    const jTop = SL_H + J_H;               // joist top face
+    const jBot = SL_H;                     // joist bottom = sleeper top
+    // top leg: across the joist, on its top face
+    const top = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.14), MAT.tie);
+    top.position.set(x, jTop + th/2, z);
     root.add(top);
-    // two side legs going down past the joist bottom
+    // two side legs: down the joist faces, past the sleeper
     for (const s of [-1, 1]){
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(tw, J_H + 0.10, th), MAT.tie);
-      leg.position.set(x, J_H/2 - 0.02, z + s*(J_W/2 + 0.05));
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(tw, J_H + SL_H*0.6, th), MAT.tie);
+      leg.position.set(x, jTop - (J_H + SL_H*0.6)/2, z + s*(J_W/2 + 0.06));
       root.add(leg);
     }
-    // bottom leg: wraps under the joist/sleeper junction
-    const bot = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.10), MAT.tie);
-    bot.position.set(x, -0.06, z);
+    // bottom leg: under the sleeper
+    const bot = new THREE.Mesh(new THREE.BoxGeometry(tw, th, J_W + 0.14), MAT.tie);
+    bot.position.set(x, SL_H*0.4 - th/2, z);
     root.add(bot);
   }
 }
@@ -294,16 +290,29 @@ for (const z of joistZ){
 // ---- OSB deck ----
 {
   const m = new THREE.Mesh(new THREE.BoxGeometry(W, OSB, D), MAT.osb);
-  m.position.set(0, J_H + OSB/2, 0); root.add(m);
+  m.position.set(0, SL_H + J_H + OSB/2, 0); root.add(m);
 }
 
 // ---- wall at one short end ----
 const WALL_X = -W/2 + 0.5;
 {
   const sill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, D), MAT.wall);
-  sill.position.set(WALL_X, J_H + OSB + 0.03, 0); root.add(sill);
+  sill.position.set(WALL_X, SL_H + J_H + OSB + 0.03, 0); root.add(sill);
   const studs = new THREE.Mesh(new THREE.BoxGeometry(0.06, WALL_H*0.12, D), MAT.wall);
-  studs.position.set(WALL_X, J_H + OSB + 0.03 + WALL_H*0.06, 0); root.add(studs);
+  studs.position.set(WALL_X, SL_H + J_H + OSB + 0.03 + WALL_H*0.06, 0); root.add(studs);
+}
+
+// ---- the two cross joists that bear under the wall (called out by Sasha) ----
+// These run the 10-ft WIDTH at the new short end, sitting on top of the joist frame so the
+// wall's sill lands on continuous bearing rather than on a single joist.
+const CROSS_Z = [-D/2 + 1.2, D/2 - 1.2];   // two cross joists under the sill line
+const CROSS_LEN = D - 0.6;                   // spans nearly the full width
+for (const z of CROSS_Z){
+  const g = new THREE.BoxGeometry(CROSS_LEN, J_H, J_W);
+  const m = new THREE.Mesh(g, MAT.joist);
+  m.rotation.y = Math.PI/2;                 // now runs along z (the width)
+  m.position.set(WALL_X + 0.35, SL_H + J_H - J_H/2, z);   // tucked under the sill, on the joist line
+  root.add(m);
 }
 
 // ---- option additions ----
@@ -311,7 +320,7 @@ const optGroup = new THREE.Group(); root.add(optGroup);
 function clearOpt(){ while(optGroup.children.length) optGroup.remove(optGroup.children[0]); }
 
 function buildA(){
-  const y = J_H + OSB + 0.02;
+  const y = SL_H + J_H + OSB + 0.02;
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.10, D), MAT.add);
   b.position.set(WALL_X, y, 0); optGroup.add(b);
   for (let i=0;i<NJ-1;i++){
@@ -322,12 +331,12 @@ function buildA(){
 }
 function buildB(){
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.30, J_H, D), MAT.add);
-  b.position.set(WALL_X, J_H/2, 0); optGroup.add(b);
+  b.position.set(WALL_X, SL_H + J_H/2, 0); optGroup.add(b);
 }
 function buildC(){
   for (let i=0;i<=8;i++){
     const z = -D/2 + i*(D/8);
-    const h = J_H - 0.05;
+    const h = J_H + SL_H;
     const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, h, 0.22), MAT.add);
     p.position.set(WALL_X, h/2, z); optGroup.add(p);
   }
@@ -422,7 +431,7 @@ resize();
 function loop(){
   requestAnimationFrame(loop);
   camera.position.set(dist*Math.sin(phi)*Math.cos(theta), dist*Math.cos(phi), dist*Math.sin(phi)*Math.sin(theta));
-  camera.lookAt(0, J_H*0.5, 0);
+  camera.lookAt(0, (SL_H + J_H)*0.5, 0);
   renderer.render(scene, camera);
 }
 loop();
