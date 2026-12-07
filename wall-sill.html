@@ -280,29 +280,30 @@ for (const z of joistZ){
     // The tie runs ALONG THE JOIST (z), rotated 90 degrees about the vertical axis from
     // the previous version. HORIZONTAL leg: flat on the sleeper top, extending along z
     // (the joist direction). VERTICAL leg: rises up the joist END face, also along z.
-    // Orientation per Sasha (2026-12-07 15:28 PST): the tie's vertical axis passes
-    // through the VERTICAL leg's plane (not the tie's centre). The horizontal leg lies
-    // flat on the sleeper and must be VISIBLE, not hidden under the joist — so it
-    // extends out to the +z side, away from the joist, while the vertical leg stands
-    // up against the joist face at the -z end.
-    //   vertical leg:   thin plate in the x-y plane at z = z0 (the joist face)
-    //   horizontal leg: flat plate on the sleeper top, extending +z from that face
+    // Orientation per Sasha (2026-12-07 15:36 PST, "no it still is going under the
+    // joist"): the horizontal leg must sit on the sleeper OUTSIDE the joist footprint
+    // and be visible from above. The joist occupies z in [z-J_W/2, z+J_W/2]; the tie's
+    // corner is at the joist's -z face, the vertical leg nails up that face, and the
+    // horizontal leg extends further -z onto the exposed sleeper, clear of the joist.
+    const zFace = z - J_W/2;                 // joist -z face
+    // vertical leg: thin plate in the x-z... no: thin in z, against the joist face
     const vLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, legL, th), MAT.tie);
-    vLeg.position.set(x, sTop + legL/2, z - J_W/2 - th/2);   // against the joist face
+    vLeg.position.set(x, sTop + legL/2, zFace - th/2);   // up the joist -z face
     addTo(gTie, vLeg);
+    // horizontal leg: flat on the sleeper top, extending -z, entirely clear of the joist
     const hLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, th, legL), MAT.tie);
-    hLeg.position.set(x, sTop + th/2, z - J_W/2 + legL/2);   // flat on sleeper, +z side
+    hLeg.position.set(x, sTop + th/2, zFace - legL/2);   // visible on the sleeper
     addTo(gTie, hLeg);
     // nail holes: 4 on the vertical leg, 3 on the horizontal leg (per the photo)
     for (let n=0; n<4; n++){
       const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
       nh.rotation.x = Math.PI/2;
-      nh.position.set(x, sTop + 0.02 + n * (legL - 0.04)/3, z - J_W/2 - th - 0.001);
+      nh.position.set(x, sTop + 0.02 + n * (legL - 0.04)/3, zFace - th - 0.001);
       addTo(gTie, nh);
     }
     for (let n=0; n<3; n++){
       const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
-      nh.position.set(x, sTop + th + 0.002, z - J_W/2 + 0.02 + n * (legL - 0.04)/2);
+      nh.position.set(x, sTop + th + 0.002, zFace - 0.02 - n * (legL - 0.04)/2);
       addTo(gTie, nh);
     }
   }
