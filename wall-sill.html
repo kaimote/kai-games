@@ -259,29 +259,35 @@ for (const z of joistZ){
   m.position.set(-CUT_BACK/2, J_H/2, z);   // centred so it spans [-W/2, W/2 - CUT_BACK]
   addTo(gJoist, m);
 
-  // stage 2: A34 ANGLE PLATES at every joist/sleeper crossing.
-  // An A34 is a flat galvanized L-shaped angle (~1.5" x 1.5" legs) nailed to both faces
-  // of the joint, ~8-10 nails per leg. Not a U-strap.
-  const nailMat = new THREE.MeshStandardMaterial({ color:0x1a1a1a, roughness:1 });
+  // stage 2: A34 corner ties at every joist/sleeper crossing (per Sasha's photo).
+  // A Simpson A34 is a 90-degree L bracket: the HORIZONTAL leg face-nailes to the
+  // SLEEPER (top), the VERTICAL leg face-nailes to the JOIST (side). 7 nail holes
+  // (4 vertical + 3 horizontal) plus a central slot. The tie locks the two members
+  // at a right angle — it does not wrap under.
+  const nailMat = new THREE.MeshStandardMaterial({ color:0x111111, roughness:1 });
   for (const x of sleepX){
     const legL = 0.125;                    // 1.5" leg = 0.125 ft
-    const th = 0.010;                      // plate gauge (thin)
-    const jTop = J_H;                      // joist top face
-    const sY = slabY(x);                   // slab height at this sleeper
-    // horizontal leg: flat on the joist top
-    const hLeg = new THREE.Mesh(new THREE.BoxGeometry(legL, th, J_W + 0.04), MAT.tie);
-    hLeg.position.set(x, jTop + th/2, z);
+    const th = 0.008;                      // gauge (thin steel)
+    const jTop = J_H;                      // joist top face (level)
+    const sTop = slabY(x) + SL_H;          // sleeper top face
+    // HORIZONTAL leg: lies flat on the sleeper top, running along the joist (x)
+    const hLeg = new THREE.Mesh(new THREE.BoxGeometry(legL, th, J_W + 0.02), MAT.tie);
+    hLeg.position.set(x, sTop + th/2, z);
     addTo(gTie, hLeg);
-    // vertical leg: down the joist face, from the top toward the sleeper
-    const vLegH = Math.min(legL, jTop - sY);
-    const vLeg = new THREE.Mesh(new THREE.BoxGeometry(th, vLegH, J_W + 0.04), MAT.tie);
-    vLeg.position.set(x + legL/2 - th/2, jTop - vLegH/2, z);
+    // VERTICAL leg: rises up the joist face from the sleeper top
+    const vLeg = new THREE.Mesh(new THREE.BoxGeometry(th, legL, J_W + 0.02), MAT.tie);
+    vLeg.position.set(x - legL/2 + th/2, sTop + legL/2, z);
     addTo(gTie, vLeg);
-    // nail holes: 4 dark dots per leg (visual shorthand for 8-10 nails)
+    // nail holes: 3 on the horizontal leg, 4 on the vertical leg (per the photo)
+    for (let n=0; n<3; n++){
+      const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
+      nh.position.set(x - legL/2 + 0.02 + n * (legL - 0.04)/2, sTop + th + 0.002, z);
+      addTo(gTie, nh);
+    }
     for (let n=0; n<4; n++){
-      const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.003, 6), nailMat);
-      nh.rotation.x = Math.PI/2;
-      nh.position.set(x - legL/2 + 0.018 + n * (legL - 0.036)/3, jTop + th + 0.002, z);
+      const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
+      nh.rotation.z = Math.PI/2;
+      nh.position.set(x - legL/2 - 0.001, sTop + 0.02 + n * (legL - 0.04)/3, z);
       addTo(gTie, nh);
     }
   }
