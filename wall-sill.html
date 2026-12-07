@@ -286,13 +286,14 @@ for (const z of joistZ){
     // corner is at the joist's -z face, the vertical leg nails up that face, and the
     // horizontal leg extends further -z onto the exposed sleeper, clear of the joist.
     const zFace = z - J_W/2;                 // joist -z face
-    // vertical leg: thin plate in the x-z... no: thin in z, against the joist face
-    const vLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, legL, th), MAT.tie);
-    vLeg.position.set(x, sTop + legL/2, zFace - th/2);   // up the joist -z face
+    // Vertical leg: against the joist -z face, rising from the sleeper top.
+    const vLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, legL, th * 2), MAT.tie);
+    vLeg.position.set(x, sTop + legL/2, zFace - th);   // up the joist -z face
     addTo(gTie, vLeg);
-    // horizontal leg: flat on the sleeper top, extending -z, entirely clear of the joist
-    const hLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, th, legL), MAT.tie);
-    hLeg.position.set(x, sTop + th/2, zFace - legL/2);   // visible on the sleeper
+    // Horizontal leg: flat on the sleeper top, extending -z, entirely clear of the joist
+    // footprint. Raised slightly and made thicker so it reads as steel, not a shadow.
+    const hLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, th * 2, legL), MAT.tie);
+    hLeg.position.set(x, sTop + th + 0.004, zFace - legL/2);   // visible on the sleeper
     addTo(gTie, hLeg);
     // nail holes: 4 on the vertical leg, 3 on the horizontal leg (per the photo)
     for (let n=0; n<4; n++){
@@ -303,7 +304,7 @@ for (const z of joistZ){
     }
     for (let n=0; n<3; n++){
       const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
-      nh.position.set(x, sTop + th + 0.002, zFace - 0.02 - n * (legL - 0.04)/2);
+      nh.position.set(x, sTop + th * 2 + 0.006, zFace - 0.02 - n * (legL - 0.04)/2);
       addTo(gTie, nh);
     }
   }
