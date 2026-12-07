@@ -280,22 +280,26 @@ for (const z of joistZ){
     // The tie runs ALONG THE JOIST (z), rotated 90 degrees about the vertical axis from
     // the previous version. HORIZONTAL leg: flat on the sleeper top, extending along z
     // (the joist direction). VERTICAL leg: rises up the joist END face, also along z.
+    // Rotated 180 degrees about the vertical axis from the previous version: the
+    // horizontal leg now extends to the +z side and the vertical leg stands on the +z
+    // end face (Sasha: "the horizontal part goes under the joists, it should go the
+    // opposite direction", 2026-12-07 15:23 PST).
     const hLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, th, legL), MAT.tie);
     hLeg.position.set(x, sTop + th/2, z);
     addTo(gTie, hLeg);
     const vLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, legL, th), MAT.tie);
-    vLeg.position.set(x, sTop + legL/2, z - legL/2 + th/2);
+    vLeg.position.set(x, sTop + legL/2, z + legL/2 - th/2);
     addTo(gTie, vLeg);
     // nail holes: 3 on the horizontal leg, 4 on the vertical leg (per the photo)
     for (let n=0; n<3; n++){
       const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
-      nh.position.set(x, sTop + th + 0.002, z - legL/2 + 0.02 + n * (legL - 0.04)/2);
+      nh.position.set(x, sTop + th + 0.002, z + legL/2 - 0.02 - n * (legL - 0.04)/2);
       addTo(gTie, nh);
     }
     for (let n=0; n<4; n++){
       const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
       nh.rotation.x = Math.PI/2;
-      nh.position.set(x, sTop + 0.02 + n * (legL - 0.04)/3, z - legL/2 - 0.001);
+      nh.position.set(x, sTop + 0.02 + n * (legL - 0.04)/3, z + legL/2 + 0.001);
       addTo(gTie, nh);
     }
   }
