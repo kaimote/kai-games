@@ -307,8 +307,10 @@ const WALL_X = W/2 - 0.5;   // HIGH end of the slope (8.5" side)
 // ---- the two cross joists that bear under the wall (called out by Sasha) ----
 // These run the 10-ft WIDTH at the new short end, sitting on top of the joist frame so the
 // wall's sill lands on continuous bearing rather than on a single joist.
-const CROSS_Z = [-D/2 + 1.2, D/2 - 1.2];   // two cross joists under the sill line
-const CROSS_LEN = D - 0.6;                   // spans nearly the full width
+// Two cross-joist BEAMS, each a pair of 2x12s. Each beam is 10 ft long (the full width)
+// and centred at z = 0 so it spans -5..+5 exactly, flush with both long edges. The two
+// beams sit at different x (inboard of the high-end wall line), not different z.
+const BEAM_X = [WALL_X - 0.5, WALL_X - 1.0];  // two beams, inboard of the wall, 6" apart
 // Cross joists: a PAIR of 2x12s tied together, standing on edge, bearing directly on
 // the slab at the HIGH end. Cut to 10' (the full width D) so they do not protrude;
 // outer face flush with the space edge at x = +W/2. Their TOP is cut flush with the
@@ -316,14 +318,13 @@ const CROSS_LEN = D - 0.6;                   // spans nearly the full width
 // joists are cut back 3" (CUT_BACK) to make room for them.
 const BEAM_H = J_H - slabY(X_HIGH - J_W/2);      // slab-to-joist-top height at that end
 const BEAM_W = J_W * 2 + 0.01;                   // pair side by side + a hair of gap
-const BEAM_CX = X_HIGH - BEAM_W/2;               // outer face flush with the space edge
-for (const z of CROSS_Z){
+for (const bx0 of BEAM_X){
   for (const dx of [-BEAM_W/4, BEAM_W/4]){
-    const g = new THREE.BoxGeometry(J_W, BEAM_H, D);   // length = D = 10 ft exactly
+    const g = new THREE.BoxGeometry(J_W, BEAM_H, D);   // length = D = 10 ft, spans -5..+5
     const m = new THREE.Mesh(g, MAT.joist);
-    const sx = BEAM_CX + dx;
+    const sx = bx0 + dx;
     const sy = slabY(sx) + BEAM_H/2;             // bottom edge on the slab
-    m.position.set(sx, sy, z);
+    m.position.set(sx, sy, 0);                   // centred at z=0 -> flush with both edges
     addTo(gSill, m);
   }
   // A34 angle plate tying the pair together (L-plate on the meeting face)
@@ -331,10 +332,10 @@ for (const z of CROSS_Z){
     const legL = 0.125, th = 0.010;
     const bx = WALL_X - 0.5, by = slabY(bx);
     const hLeg = new THREE.Mesh(new THREE.BoxGeometry(legL, th, 0.30), MAT.tie);
-    hLeg.position.set(bx, by + BEAM_H * 0.6 + th/2, z);
+    hLeg.position.set(bx, by + BEAM_H * 0.6 + th/2, 0);
     addTo(gSill, hLeg);
     const vLeg = new THREE.Mesh(new THREE.BoxGeometry(th, legL, 0.30), MAT.tie);
-    vLeg.position.set(bx + legL/2 - th/2, by + BEAM_H * 0.6 - legL/2, z);
+    vLeg.position.set(bx + legL/2 - th/2, by + BEAM_H * 0.6 - legL/2, 0);
     addTo(gSill, vLeg);
   }
 }
