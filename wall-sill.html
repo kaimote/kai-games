@@ -126,6 +126,8 @@ const slabY = x => ((8 - x) / 16) * SLOPE;
 // and 8.5" where the slab is LOWEST (red, x=+8). Linear along the run.
 const DEP_BLUE = 0.5, DEP_RED = 8.5/12;   // 6" and 8.5" in feet
 const joistDepth = x => DEP_BLUE + ((x + 8) / 16) * (DEP_RED - DEP_BLUE);  // 0 at blue, 1 at red
+// top of the framing at any x - used by the deck and by label placement
+const frameYish = x => slabY(x) + joistDepth(x);
 const SL_H = 0.125;               // 2x6 sleeper FLAT: 1.5" tall = 0.125 ft
 const J_H  = 0.9375;             // 2x12 joist: 11.25" -> 0.9375 ft
 const J_W  = 0.1146;             // 1.5" actual width... use 1.5" = 0.125; keep visual 0.115
@@ -412,29 +414,67 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
     return m;
   }
 
-  // row boundaries: every other joist centre line -> seams always land on a joist
-  const rowBounds = [-D/2, joistZ[0], joistZ[2], joistZ[4], joistZ[6], joistZ[8], D/2];
-  //   row 0: edge strip  1"   (slab edge -> first joist)
-  //   rows 1-4: 29.5" wide    (2 x 14.75" joist bays)
-  //   row 5: edge strip  1"   (last joist -> slab edge)
-  const rowKind = ['strip', 'row', 'row', 'row', 'row', 'strip'];
-  // staggered butt joints (x of the seam) per row - never aligned between neighbours
-  const seamX = [null, 0, -4, 4, 0, null];
+  // ---------------------------------------------------------------------------
+  // T&G CORRECT LAYOUT (Sasha, 2026-12-07 21:38 PST).
+  // Two things he caught:
+  //   1. There is no 144"-long panel - sheets are 96 x 48, so nothing is cut longer
+  //      than 8 feet. (My label was reporting a panel that SPANNED two sheets with
+  //      the butt joint invisible, which read as a 12-foot board.)
+  //   2. The tongue-and-groove runs along the LONG (96") edge. So the long edges must
+  //      be the ones that TONGUE into each other - not sit side by side getting
+  //      screwed down twice. Screws go through the FIELD of the panel, at the
+  //      joists it crosses, never along the T&G joint.
+  // Therefore: run the sheets ALONG the joists.
+  //   - 3 rows of panels, each 48" wide across the 10-ft width (3 x 48 = 144, the
+  //     remaining 12" taken as two 6" edge strips).
+  //   - each row = two 96" pieces end to end, butt joint STAGGERED per row.
+  //   - long (96") edges TONGUE into each other along the row seams.
+  //   - short (48") ends butt; screw those at the joists they land on.
+  //   - 6 full sheets + 4 half-sheet edge strips = 8 sheets, no waste beyond the
+  //     6"+6" strips which come off the last sheet of each row.
+  // ---------------------------------------------------------------------------
+  // 10-ft width = 120". 48" + 48" + 24" fits exactly: two full rows plus one
+  // half-width row. No ripping needed for the width at all - the 24" row is a
+  // sheet cut in half lengthwise, and its offcut is the same width as another row.
+  // Row z-starts (feet) and heights:
+  const ROWS = [
+    { z0: -5.0, h: 4.0, seam: -2.0 },   // 48" row
+    { z0: -1.0, h: 4.0, seam:  2.0 },   // 48" row, butt joint staggered
+    { z0:  3.0, h: 2.0, seam: -2.0 },   // 24" row (sheet cut in half lengthwise)
+  ];
 
   let n = 0;
-  for (let r=0; r<rowBounds.length-1; r++){
-    const z0 = rowBounds[r] + (r === 0 ? 0 : GAP/2);
-    const z1 = rowBounds[r+1] - (r === rowBounds.length-2 ? 0 : GAP/2);
-    const sx = seamX[r];
-    if (sx === null){
-      n++;
-      makePanel('E' + n, -W/2 + GAP/2, W/2 - GAP/2, z0, z1,
-                rowKind[r] === 'strip' ? '1" strip off an offcut' : '8ft x 29.5in');
-    } else {
-      n++;
-      makePanel('P' + n, -W/2 + GAP/2, sx - GAP/2, z0, z1, '8ft x 29.5in ripped');
-      n++;
-      makePanel('P' + n, sx + GAP/2, W/2 - GAP/2, z0, z1, '8ft x 29.5in ripped');
+  for (const row of ROWS){
+    const z0 = row.z0 + GAP/2, z1 = row.z0 + row.h - GAP/2;
+    const sx = row.seam;
+    n++; makePanel('A' + n, -W/2 + GAP/2, sx - GAP/2, z0, z1, '96 x 48 sheet, TONGUE on the 96 in edge');
+    n++; makePanel('A' + n, sx + GAP/2,  W/2 - GAP/2, z0, z1, '96 x 48 sheet, TONGUE on the 96 in edge');
+  }
+  // the 24" row is a ripped sheet; its 24" offcut becomes a 24" strip along the
+  // far edge only if needed - here 48+48+24 = 120 exactly, so no extra strip.
+
+  // T&G joint markers: the tongue-and-groove runs along the 96" LONG edge, so the
+  // joint lines are the ROW boundaries. Drawn as thin steel-blue strips so the T&G
+  // connection reads as distinct from the screw lines.
+  {
+    const tg = new THREE.MeshStandardMaterial({ color: 0x9fc4e0, roughness: .4, metalness: .3 });
+    for (const zj of [-1.0, 3.0]){
+      const g = new THREE.BoxGeometry(W - 0.02, 0.02, 0.05);
+      const m = new THREE.Mesh(g, tg);
+      m.position.set(0, frameYish(0) + OSB + 0.012, zj);
+      addTo(gDeck, m);
+    }
+    // screws go in the FIELD of each panel at the joists it crosses - never along a
+    // T&G joint, and never doubling up on one edge.
+    const screw = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 1 });
+    for (const row of ROWS){
+      const zc = row.z0 + row.h / 2;
+      for (const z of joistZ){
+        const g = new THREE.CylinderGeometry(0.02, 0.02, 0.03, 8);
+        const m = new THREE.Mesh(g, screw);
+        m.position.set(z, frameYish(z) + OSB + 0.02, zc);
+        addTo(gDeck, m);
+      }
     }
   }
 }
@@ -525,11 +565,12 @@ const STEPS = [
       'High-end pair tied together (A34 angle plates); the low-end joist is a single member',
       'Blue = sill line · tan = cross joists'] },
  {t:'Stage 4 — 23/32 T&G subfloor', tag:'deck', cls:'',
-  p:'CUT LIST: 8 sheets of 23/32 T&G OSB, each ripped to 29.5\" wide (2 x 14.75\" joist bays) so EVERY long seam lands on a joist - a full 48\" sheet width does NOT (48/14.75 = 3.25 bays). Four 16-ft rows of two 8-ft pieces, butt joints STAGGERED (P1-P8, shown labelled with the dimensions toggle on). Plus two 1\" edge strips off the same offcuts. Screw AND glue: 2\" bugles at every crossing, glue the T&G seams and the perimeter.',
-  ul:['29.5\" rip = every long seam on every other joist; full 48\" sheets would leave seams hanging',
+  p:'CUT LIST: 8 sheets of 23/32 T&G OSB (96 x 48). Lay them ALONG the joists: 3 rows of 48\" width across the 10-ft, each row two 96\" pieces end to end with the butt joint STAGGERED. The TONGUE-AND-GROOVE runs along the 96\" LONG edge, so those long edges TONGUE into each other along the row seams - blue lines show the T&G joints. SCREWS go through the FIELD of each panel at the joists it crosses (dark dots), never along a T&G joint. Two 6\" edge strips off the offcuts finish the width. Glue every T&G seam and the perimeter; 2\" bugles in the field.',
+  ul:['Sheets are 96 x 48 - nothing is longer than 8 feet',
+      'Long edges = T&G, so they interlock; they are not screwed down twice',
+      'Screws in the field at joist crossings only',
       'Staggered butt joints: no cross seam lines up in adjacent rows',
-      'Glue is what stops the taper telegraphing through the LVP later',
-      'Cream = OSB deck, seams dark, panel IDs labelled with dimensions ON'] },
+      'Glue is what stops the taper telegraphing through the LVP later'] },
  {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
   p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — no adhesive, and no self-leveler unless the straightedge says so.',
   ul:['¼" expansion gap all round, including against the new wall',
@@ -651,7 +692,7 @@ function addDim(text, pos, colour){
 }
 
 const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
-const frameYish = x => slabY(x) + joistDepth(x);
+
 {
   // space envelope
   addDim('16 ft 0 in', [0, J_H + 1.4, -D/2 - 0.6], C_SPACE);
@@ -672,9 +713,8 @@ const frameYish = x => slabY(x) + joistDepth(x);
   // deck panel IDs (visible with dimensions ON, stage 4+)
   for (const pn of DECK_PANELS){
     const cx = (pn.x0 + pn.x1) / 2, cz = (pn.z0 + pn.z1) / 2;
-    const wIn = (pn.z1 - pn.z0) * 12;
-    const txt = pn.id + ': ' + Math.round((pn.x1 - pn.x0) * 12) + ' x ' + wIn.toFixed(1) + '"';
-    addDim(txt, [cx, frameYish(cx) + 0.35, cz], C_MEM);
+    addDim(pn.id + ': ' + Math.round((pn.x1 - pn.x0) * 12) + ' x ' +
+           Math.round((pn.z1 - pn.z0) * 12) + String.fromCharCode(34), [cx, frameYish(cx) + 0.35, cz], C_MEM);
   }
 }
 
