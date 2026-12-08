@@ -836,12 +836,16 @@ const LVP_JOINTS = [];                               // per-row end joints, inch
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   const yLVP = frameYish(0) + OSB + 0.006;           // deck top is level; +0.006 avoids z-fighting
-  const GAP = 0.02;                                  // ~1/4" perimeter gap (baseboard covers it)
-  const g = new THREE.PlaneGeometry(W - GAP * 2, D - GAP * 2);
+  const GAP = 0.02;                                  // ~1/4" expansion gap at every boundary
+  // Sasha 00:27 PST: the LVP does NOT run under the wall. It is cut at the
+  // wall's inner face less the 1/4" gap; the wall sits on the bare subfloor.
+  const wallFace = WALL_X - (3.5/12)/2;              // wall inner face: 7.7083 ft
+  const x0 = -W/2 + GAP, x1 = wallFace - GAP;        // blue-end gap; red end stops at the wall
+  const g = new THREE.PlaneGeometry(x1 - x0, D - GAP * 2);
   g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
     map: tex, roughness: .55, metalness: .02 }));
-  m.position.set(0, yLVP, 0);
+  m.position.set((x0 + x1) / 2, yLVP, 0);
   addTo(gFinish, m);
 }
 
@@ -887,8 +891,8 @@ const STEPS = [
       'Temporary centre stud in the opening = drywall backing for now — cut it out when the door goes in',
       'Wall flush with the space edge at the red end — no setback'] },
  {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
-  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, end joints staggered with a MINIMUM 6" clearance between neighbouring rows, ¼" expansion gap at the walls (baseboard covers it).',
-  ul:['¼" expansion gap all round, including against the new wall',
+  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, end joints staggered with a MINIMUM 6" clearance between neighbouring rows, ¼" expansion gap at every boundary — and the flooring is CUT at the wall, never run under it: the wall sits on the bare subfloor and the LVP butts to it with the ¼" gap (baseboard covers it).',
+  ul:['¼" expansion gap all round; the LVP is cut at the wall face — it never runs under the wall',
       'Planks along the 16-ft run; end joints >= 6" apart between neighbouring rows',
       'Straightedge first: nothing over ±3/16" in 10 ft means no skim coat'] },
 ];
