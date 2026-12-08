@@ -872,6 +872,18 @@ const LVP_JOINTS = [];                               // per-row end joints, inch
     m2.position.set(W/2 + DW_T/2, (yb + wallTop) / 2, 0);
     addTo(gFinish, m2);
   }
+  // Baseboard on the room face (Sasha 00:31 PST): 4" x 3/4" painted MDF, set
+  // on the finished floor against the drywall - it covers both the 1/2"
+  // drywall-toe gap and the 1/4" LVP expansion gap. The opening is drywalled
+  // over, so the run is continuous, full wall length.
+  {
+    const bbMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55,
+      emissive: 0x3c3c38, emissiveIntensity: .5 });   // reads as white trim under this lighting
+    const bbH = 4 / 12, bbT = 0.75 / 12;
+    const m3 = new THREE.Mesh(new THREE.BoxGeometry(bbT, bbH, D), bbMat);
+    m3.position.set(dwFace - bbT / 2, yLVP + bbH / 2, 0);
+    addTo(gFinish, m3);
+  }
 }
 
 // ---- option additions ----
@@ -916,9 +928,10 @@ const STEPS = [
       'Temporary centre stud in the opening = drywall backing for now — cut it out when the door goes in',
       'Wall flush with the space edge at the red end — no setback'] },
  {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
-  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, end joints staggered with a MINIMUM 6" clearance between neighbouring rows, ¼" expansion gap at every boundary — and the flooring is CUT at the wall, never run under it: the wall sits on the bare subfloor and the LVP butts to its DRYWALL with the ¼" gap (baseboard covers it). The wall is drywalled on BOTH sides: the outer side runs all the way down to the slab, covering the cross-joist ends under the wall; the room side stops ½" above the floor. The future-door opening is drywalled over — the centre stud is its backing.',
+  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, end joints staggered with a MINIMUM 6" clearance between neighbouring rows, ¼" expansion gap at every boundary — and the flooring is CUT at the wall, never run under it: the wall sits on the bare subfloor and the LVP butts to its DRYWALL with the ¼" gap (baseboard covers it). The wall is drywalled on BOTH sides: the outer side runs all the way down to the slab, covering the cross-joist ends under the wall; the room side stops ½" above the floor. The future-door opening is drywalled over — the centre stud is its backing. 4" painted-MDF baseboard on the room face covers the drywall toe gap and the floor expansion gap.',
   ul:['¼" expansion gap all round; the LVP is cut at the drywall face — it never runs under the wall',
       'Drywall both sides: the outer side runs to the slab, covering the cross-joist ends under the wall',
+      'Baseboard (4\" painted MDF) on the room face covers the drywall toe gap and the LVP expansion gap',
       'Planks along the 16-ft run; end joints >= 6" apart between neighbouring rows',
       'Straightedge first: nothing over ±3/16" in 10 ft means no skim coat'] },
 ];
@@ -932,7 +945,7 @@ function renderSheet(k){
   sheet.innerHTML = body + `<div class="note">Stage ${k + 1} of ${STEPS.length} — step through the build with the tabs under the model.</div>`;
   side.innerHTML = `<div class="opt on"><h2>${c.t} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x => `<li>${x}</li>`).join('')}</ul></div>
     <div class="note"><b>Build order:</b> sleepers flat on the slab (no shims, horizontal restraint only) → joists tapered to the slab, notched at every crossing → A34 ties at all 45 crossings → cross joists → T&amp;G deck screwed and glued, wall framed on the deck → click LVP floating.</div>
-    <div class="key"><b>slab</b> gradient: <b>blue</b> = slab HIGHEST (short joists), <b>red</b> = slab LOWEST (tall joists) · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 angle plates · <b>cream</b> OSB deck · <b>light wood</b> partition wall (stage 4+) · <b>gray-oyster</b> LVP (stage 5)</div>`;
+    <div class="key"><b>slab</b> gradient: <b>blue</b> = slab HIGHEST (short joists), <b>red</b> = slab LOWEST (tall joists) · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 angle plates · <b>cream</b> OSB deck · <b>light wood</b> partition wall (stage 4+) · <b>gray-oyster</b> LVP · <b>white</b> baseboard (stage 5)</div>`;
 }
 
 let current = 0;
