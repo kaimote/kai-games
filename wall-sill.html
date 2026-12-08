@@ -240,9 +240,16 @@ const gTie = stageGroup(2);
 // Cross-joist cut-back: the longitudinal joists stop 3" short of the high-end wall so
 // the cross joists (cut to 10', flush with the space edge) occupy that end. Top of all
 // joists flush and level at y = J_H.
-const CUT_BACK = 0.0;             // RED end: NO cut-back - joists run to the edge
-                                  // (Sasha 2026-12-07 17:54: no setback at all on that side)
-const CUT_BACK_LOW = 2.5/12;      // 2.5" cut back at the LOW end (1" setback + 1.5" joist)
+// Sasha 2026-12-07 18:04 PST: the longitudinal joists are cut back so each ENDS
+// AT THE FACE of the cross joist - touching, never embedded. Cross joists are
+// 1.5" (J_W) thick, so the cut-back at BOTH ends is exactly one joist width, and
+// nothing is set back from the space edge.
+// Distances from the space edge to the INNER FACE of the cross joists, so the long
+// joists butt against that face instead of running through it.
+//   red end:  two cross joists flush with the edge -> inner face at W/2 - 2*J_W
+//   blue end: one cross joist set back 1"        -> inner face at -W/2 + 1" + J_W
+const CUT_BACK = 2 * J_W;                 // 2 x 1.5" = 3" of cross joists at the red end
+const CUT_BACK_LOW = 1.0/12 + J_W;        // 1" setback + 1.5" cross joist = 2.5"
 // Named by SLOPE HEIGHT, not by colour: the tall-joist end is where the slab is lowest.
 const X_TALL = W/2;               // +8 ft, red end, slab at its LOWEST -> tallest joists
 const X_SHORT = -W/2;             // -8 ft, blue end, slab at its HIGHEST -> shortest joists
@@ -386,11 +393,11 @@ const WALL_X = W/2 - 0.5;   // slab-LOWEST end (red) -> tallest joists
 // into the beam"). Both at the high-end wall line, side by side in x, outer face flush
 // with the space edge at x = +W/2. Each is 10 ft long (D), centred at z=0 so it spans
 // -5..+5 exactly — within the space, not protruding. Tops cut flush with the longitudinal
-// joist tops; the longitudinal joists run FLUSH to the red-end edge (no cut-back).
+// joist tops; the longitudinal joists butt to the cross-joist FACE (cut back 1.5").
 const BEAM_H = joistDepth(X_HIGH - J_W);         // 8.5" end: depth per Sasha
 const BEAM_H_LOW = joistDepth(X_LOW + 1.0/12);   // 6" end
 // two members of the pair, side by side in x, outer face flush with the edge:
-const PAIR_X = [X_HIGH - J_W/2, X_HIGH - J_W*1.5];   // NO setback: outer face flush at x=+W/2
+const PAIR_X = [X_HIGH - J_W/2, X_HIGH - J_W*1.5];   // flush with the edge; long joists butt to the inner face
 for (const sx of PAIR_X){
   const g = new THREE.BoxGeometry(J_W, BEAM_H, D);   // 10 ft long, centred z=0 -> -5..+5
   const m = new THREE.Mesh(g, MAT.joist);
@@ -448,10 +455,10 @@ const STEPS = [
       'One plate per face per crossing — two plates if the joint is critical',
       'Steel blue = angle plates'] },
  {t:'Stage 3 — cross joists and the wall sill', tag:'wall bearing', cls:'rec',
-  p:'Cross joists at BOTH short ends, each cut to 10\' so it sits flush with the space edge and does not protrude, bearing edge-on-slab. At the slab-LOWEST end (red) a PAIR of 2x12s tied together — it needs the most height; at the slab-HIGHEST end (blue) a single 2x12. The longitudinal joists run FLUSH to the red-end edge - no cut-back, no setback - and are cut back 2.5" at the blue end (1" setback + 1.5" joist thickness); every cross joist\'s TOP is flush with the joist tops so the frame ends level.',
+  p:'Cross joists at BOTH short ends, each cut to 10\' so it sits flush with the space edge and does not protrude, bearing edge-on-slab. At the slab-LOWEST end (red) a PAIR of 2x12s tied together — it needs the most height; at the slab-HIGHEST end (blue) a single 2x12. The longitudinal joists are cut back one joist width (1.5") at EACH end so they butt against the FACE of the cross joist - touching, never embedded. The cross joists sit flush with the space edge, so nothing is set back from it; every cross joist\'s TOP is flush with the joist tops so the frame ends level.',
   ul:['Cross joists bear directly on the concrete at both short ends, not on the joist frame',
       'Cut the cross joists to 10\' exactly; outer face flush with the space edge',
-      'Cut back the longitudinal joists 3" at the slab-LOWEST end and 2.5" at the slab-HIGHEST end (1" setback + 1.5" joist) so all tops finish flush and level',
+      'Cut back the longitudinal joists 1.5" (one joist width) at EACH end so they butt to the cross-joist face - touching, not embedded',
       'High-end pair tied together (A34 angle plates); the low-end joist is a single member',
       'Blue = sill line · tan = cross joists'] },
  {t:'Stage 4 — 23/32 T&G subfloor', tag:'deck', cls:'',
