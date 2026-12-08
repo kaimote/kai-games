@@ -611,15 +611,12 @@ gDeck.add(deckMarks);
 }
 
 
-// ---- wall at one short end ----
+// ---- cross-joists at the wall line (stage 3) ----
+// The wall itself is framed on the subfloor and appears at STAGE 4 only
+// (Sasha 00:02 PST): its sill plate lands ON TOP of the subfloor, so nothing
+// wall-like may exist before the deck does.
 const gSill = stageGroup(3);
 const WALL_X = W/2 - 0.5;   // slab-LOWEST end (red) -> tallest joists
-{
-  const sill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, D), MAT.wall);
-  sill.position.set(WALL_X, 2*J_H + 0.03, 0); addTo(gSill, sill);
-  const studs = new THREE.Mesh(new THREE.BoxGeometry(0.06, WALL_H*0.12, D), MAT.wall);
-  studs.position.set(WALL_X, 2*J_H + 0.03 + WALL_H*0.06, 0); addTo(gSill, studs);
-}
 
 // ---- the two cross joists that bear under the wall (called out by Sasha) ----
 // These run the 10-ft WIDTH at the new short end, sitting on top of the joist frame so the
@@ -665,6 +662,53 @@ for (const sx of PAIR_X){
   const m = new THREE.Mesh(g, MAT.joist);
   m.position.set(bx, slabY(bx) + beamH/2, 0);      // bottom edge on the slab
   addTo(gLow, m);
+}
+
+// ---- the new 10 x 9 partition wall — STAGE 4 only (Sasha 00:02 PST) ----
+// The sill plate lands on top of the subfloor, so the wall is framed on the
+// deck: bottom plate on the subfloor, end studs + studs at 16" o.c., and a
+// 32" rough door opening on the right side (+z, facing the wall from the
+// room) framed with king studs, a header and a cripple. Nothing wall-like
+// exists before the deck — the old stage-3 stub wall is gone.
+const gWall = stageGroup(4);
+{
+  const WALL_T = 3.5 / 12;                    // 2x4 true thickness, wall-thickness dir
+  const PLATE  = 0.125;                       // 2x4 plate: 1.5"
+  const deckY  = frameYish(WALL_X) + OSB;     // deck top is LEVEL: 0.7683 ft
+  const TOP_Y  = deckY + WALL_H;              // top of the 9-ft wall
+  const wood   = new THREE.MeshStandardMaterial({ color: 0xd2b078, roughness: .85 });
+  const woodD  = new THREE.MeshStandardMaterial({ color: 0xb98a52, roughness: .85 });
+  const box = (sx, sy, sz, x, y, z, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+    m.position.set(x, y, z);
+    addTo(gWall, m);
+  };
+  // bottom plate (sill) — on top of the subfloor, full 10-ft length
+  box(WALL_T, PLATE, D, WALL_X, deckY + PLATE/2, 0, wood);
+  // double top plate
+  box(WALL_T, PLATE, D, WALL_X, TOP_Y - PLATE/2,     0, wood);
+  box(WALL_T, PLATE, D, WALL_X, TOP_Y - PLATE*1.5,   0, wood);
+  // end studs (left + right) + studs at 16" o.c. The 16"-o.c. layout from the
+  // left end puts studs at z = -3.667, -2.333, -1.0, +0.333, +1.667, +3.0,
+  // +4.333. The bay +1.667..+4.333 is the 32" rough opening: its edge studs
+  // are KING STUDS, and the stud that would fall at +3.0 falls inside the
+  // opening and is omitted. The right end stud closes the leftover 8" bay.
+  const OC = 16/12, studH = TOP_Y - deckY - PLATE - PLATE*2;   // 8.625 ft
+  const studY = deckY + PLATE + studH/2;
+  for (const ze of [-D/2 + 0.75/12, D/2 - 0.75/12])
+    box(WALL_T, studH, 1.5/12, WALL_X, studY, ze, wood);
+  for (let k = 1; k <= 7; k++){
+    const z = -D/2 + k * OC;
+    if (z > 1.7 && z < 4.3) continue;         // the stud that would fall inside the opening
+    box(WALL_T, studH, 1.5/12, WALL_X, studY, z, wood);
+  }
+  // header over the opening (drawn at wall thickness, double-2x-equivalent)
+  box(WALL_T, 9.25/12, 32/12 + 1.5/12, WALL_X,
+      deckY + 82/12 + 82/12*0 + 9.25/24, 3.0, woodD);
+  // cripple above the header, over the opening centre
+  const hdrTop = deckY + 82/12 + 9.25/12;
+  box(WALL_T, TOP_Y - PLATE*2 - hdrTop, 1.5/12, WALL_X,
+      (hdrTop + TOP_Y - PLATE*2) / 2, 3.0, wood);
 }
 
 // ---- stage 5: click LVP — gray-oyster, planks along the room's LONG axis ----
@@ -792,20 +836,22 @@ const STEPS = [
   ul:['Nail through the pre-punched holes; don\'t bend the plate sharp around corners',
       'One plate per face per crossing — two plates if the joint is critical',
       'Steel blue = angle plates'] },
- {t:'Stage 3 — cross joists and the wall sill', tag:'wall bearing', cls:'rec',
+ {t:'Stage 3 — cross-joists at both ends', tag:'wall bearing', cls:'rec',
   p:'Cross joists at BOTH short ends, each cut to 10\' so it sits flush with the space edge and does not protrude, bearing edge-on-slab. At the slab-LOWEST end (red) a PAIR of 2x12s tied together — it needs the most height; at the slab-HIGHEST end (blue) a single 2x12. The longitudinal joists are cut back one joist width (1.5") at EACH end so they butt against the FACE of the cross joist - touching, never embedded. The cross joists sit flush with the space edge, so nothing is set back from it; every cross joist\'s TOP is flush with the joist tops so the frame ends level.',
   ul:['Cross joists bear directly on the concrete at both short ends, not on the joist frame',
       'Cut the cross joists to 10\' exactly; outer face flush with the space edge',
       'Cut back the longitudinal joists 1.5" (one joist width) at EACH end so they butt to the cross-joist face - touching, not embedded',
       'High-end pair tied together (A34 angle plates); the low-end joist is a single member',
-      'Blue = sill line · tan = cross joists'] },
- {t:'Stage 4 — 23/32 T&G subfloor', tag:'deck', cls:'',
-  p:'CUT LIST (Sasha\'s arithmetic, 22:46 PST, faces FLUSH - no 1\" lips): the 96\" side is cut SHORT to 89.625\" so the panel\'s 48\" seam lands dead on a joist - 89.625 = 0.75\" (edge to first joist centre) + 6 x 14.8125\" o.c., putting the seam on the 7th joist at z = +29.625\". The row remainder is a 30.375\" filler - 0.75\" + 2 x 14.8125\" measured from the OPPOSITE edge - so its seam lands on the SAME joist. The four 48\"-wide strips are INTERLACED L, R, L, R: alternating which end the long panel starts from, so the seams stagger between the +29.625\" and -29.625\" joists and no seam runs continuously through the deck. The blue lines remain the T&G joints between strips (the 96\" edges, perpendicular to the joists). SCREWS (dark dots) per your rules: 6in o.c. along the SHORT edges (one continuous grid around the perimeter), 12in o.c. in the field on the joists, and along the LONG edges at the 14.8125in joist spacing - every fastener 3/8in back from the panel edge it serves. Glue every T&G seam and the perimeter.',
+      'Tan = cross joists · the wall itself is framed on the subfloor at stage 4'] },
+ {t:'Stage 4 — 23/32 T&G subfloor + the new wall', tag:'deck', cls:'',
+  p:'CUT LIST (Sasha\'s arithmetic, 22:46 PST, faces FLUSH - no 1\" lips): the 96\" side is cut SHORT to 89.625\" so the panel\'s 48\" seam lands dead on a joist - 89.625 = 0.75\" (edge to first joist centre) + 6 x 14.8125\" o.c., putting the seam on the 7th joist at z = +29.625\". The row remainder is a 30.375\" filler - 0.75\" + 2 x 14.8125\" measured from the OPPOSITE edge - so its seam lands on the SAME joist. The four 48\"-wide strips are INTERLACED L, R, L, R: alternating which end the long panel starts from, so the seams stagger between the +29.625\" and -29.625\" joists and no seam runs continuously through the deck. The blue lines remain the T&G joints between strips (the 96\" edges, perpendicular to the joists). SCREWS (dark dots) per your rules: 6in o.c. along the SHORT edges (one continuous grid around the perimeter), 12in o.c. in the field on the joists, and along the LONG edges at the 14.8125in joist spacing - every fastener 3/8in back from the panel edge it serves. Glue every T&G seam and the perimeter. THE NEW WALL is framed on the deck at the red end: bottom plate on the subfloor, end studs and 16" o.c. infill, and a 32" rough door opening on the RIGHT side (facing the wall from the room) — king studs and a header over it.',
   ul:['89.625\" = 0.75\" + 6 x 14.8125\" - the 48\" seam lands on a joist, never in mid-air',
       '30.375\" filler = 0.75\" + 2 x 14.8125\" from the far edge - same joist',
       'Interlaced L/R/L/R: seams stagger, no continuous joint through the deck',
       'Blue = T&G between strips (96\" edges); dark = the staggered butt seams',
-      'Screws in the field at every joist a panel crosses; glue all T&G seams'] },
+      'Screws in the field at every joist a panel crosses; glue all T&G seams',
+      'Bottom plate lands ON the subfloor — the wall goes up after the deck, never before',
+      'Studs 16" o.c. + end studs; 32" rough door opening on the right side, kinged and headed'] },
  {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
   p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, end joints staggered with a MINIMUM 6" clearance between neighbouring rows, ¼" expansion gap at the walls (baseboard covers it).',
   ul:['¼" expansion gap all round, including against the new wall',
@@ -821,8 +867,8 @@ function renderSheet(k){
   const body = `<h2>${c.t} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x => `<li>${x}</li>`).join('')}</ul>`;
   sheet.innerHTML = body + `<div class="note">Stage ${k + 1} of ${STEPS.length} — step through the build with the tabs under the model.</div>`;
   side.innerHTML = `<div class="opt on"><h2>${c.t} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x => `<li>${x}</li>`).join('')}</ul></div>
-    <div class="note"><b>Build order:</b> sleepers flat on the slab (no shims, horizontal restraint only) → joists tapered to the slab, notched at every crossing → A34 ties at all 45 crossings → cross joists and sill → T&amp;G deck screwed and glued → wall up, click LVP floating.</div>
-    <div class="key"><b>slab</b> gradient: <b>blue</b> = slab HIGHEST (short joists), <b>red</b> = slab LOWEST (tall joists) · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 angle plates · <b>blue</b> sill line · <b>cream</b> OSB deck · <b>gray-oyster</b> LVP (stage 5)</div>`;
+    <div class="note"><b>Build order:</b> sleepers flat on the slab (no shims, horizontal restraint only) → joists tapered to the slab, notched at every crossing → A34 ties at all 45 crossings → cross joists → T&amp;G deck screwed and glued, wall framed on the deck → click LVP floating.</div>
+    <div class="key"><b>slab</b> gradient: <b>blue</b> = slab HIGHEST (short joists), <b>red</b> = slab LOWEST (tall joists) · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 angle plates · <b>cream</b> OSB deck · <b>light wood</b> partition wall (stage 4+) · <b>gray-oyster</b> LVP (stage 5)</div>`;
 }
 
 let current = 0;
@@ -933,7 +979,8 @@ const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
   // space envelope
   addDim('16 ft 0 in', [0, J_H + 1.4, -D/2 - 0.6], C_SPACE);
   addDim('10 ft 0 in', [-W/2 - 0.9, J_H + 0.6, 0], C_SPACE);
-  addDim('wall 9 ft tall', [WALL_X, 2*J_H + WALL_H*0.06 + 0.9, 0], C_SPACE);
+  addDim('wall 9 ft tall', [WALL_X, frameYish(WALL_X) + OSB + WALL_H + 0.4, 0], C_SPACE);
+  addDim('32 in rough door opening', [WALL_X, frameYish(WALL_X) + OSB + 3.4, 3.0], C_MEM);
   // members
   addDim('2x12 joists, bottoms cut to the slab', [0, J_H + 0.5, joistZ[0]], C_MEM);
   addDim('14.8125 in o.c. (14 13/16), faces flush', [0, J_H + 0.28, (joistZ[2] + joistZ[3]) / 2], C_MEM);
