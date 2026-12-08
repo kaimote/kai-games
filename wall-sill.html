@@ -76,7 +76,7 @@
 <body>
 <header>
   <h1>Garage raised floor — 5 flat sleepers, notched joists, A34 ties</h1>
-  <div class="sub">10 × 16 ft · slab sloped 6"→8.5" · 5 × 2x6 sleepers flat on the slab (no shims — horizontal movement prevention only) · 2x12 PTDF joists tapered to bear on the slab, notched at each crossing · A34 angle plate at every joist/sleeper crossing · 23/32 T&G OSB · click LVP · wall at the HIGH end of the slope (8.5" side)</div>
+  <div class="sub">10 × 16 ft · slab sloped 6"→8.5" · 5 × 2x6 sleepers flat on the slab (no shims — horizontal movement prevention only) · 2x12 PTDF joists tapered to bear on the slab, notched at each crossing · A34 angle plate at every joist/sleeper crossing · 23/32 T&G OSB · click LVP · wall at the end where the slab is LOWEST (tallest joists)</div>
 </header>
 <div class="wrap">
   <div id="stage">
@@ -115,10 +115,13 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
 
 // ---- dimensions in feet ----
 const W = 16, D = 10;            // space: 16 ft (joist run) x 10 ft (width)
-const SLOPE = 0.2083;            // 8.5" - 6" = 2.5" of RISE over 16 ft
-// The slab RISES toward +x: LOW (blue, 6") at x=-8, HIGH (red, 8.5") at x=+8.
-// One definition, used by the slab plane, the joist taper and the colour ramp.
-const slabY = x => ((x + 8) / 16) * SLOPE;
+const SLOPE = 0.2083;            // 8.5" - 6" = 2.5" of slab rise over 16 ft
+// SASHA'S DEFINITION (opposite of what I had assumed):
+//   BLUE / "low end"  = slab at its HIGHEST point (x=-8) -> needs the SHORTEST joists
+//   RED  / "high end" = slab at its LOWEST point  (x=+8) -> needs the TALLEST joists
+// So the slab surface FALLS toward +x. One definition, used by the slab plane,
+// the joist taper, the sleeper seats and the colour ramp.
+const slabY = x => ((8 - x) / 16) * SLOPE;
 const SL_H = 0.125;               // 2x6 sleeper FLAT: 1.5" tall = 0.125 ft
 const J_H  = 0.9375;             // 2x12 joist: 11.25" -> 0.9375 ft
 const J_W  = 0.1146;             // 1.5" actual width... use 1.5" = 0.125; keep visual 0.115
@@ -171,11 +174,11 @@ const gSlab = stageGroup(0);
   // so the slope direction reads without having to orbit the model.
   const col = new Float32Array(p.count * 3);
   const lo = new THREE.Color(0x2f6fd0);   // 6"  (low)
-  const hi = new THREE.Color(0xe0552a);   // 8.5" (high)
+  const hi = new THREE.Color(0xe0552a);   // red = slab at its LOWEST point
   const tmp = new THREE.Color();
   for (let i=0;i<p.count;i++){
     p.setY(i, slabY(p.getX(i)));
-    const t = ((p.getX(i)+8)/16);          // 0 at low end, 1 at high end
+    const t = 1 - ((p.getX(i) + 8) / 16);  // 0 at the high/low-slab (red) end, 1 at the high-slab (blue) end
     tmp.copy(lo).lerp(hi, t);
     col[i*3] = tmp.r; col[i*3+1] = tmp.g; col[i*3+2] = tmp.b;
   }
@@ -199,7 +202,7 @@ const gSlab = stageGroup(0);
   const tmp = new THREE.Color();
   for (let i=0;i<p.count;i++){
     p.setY(i, slabY(p.getX(i)));
-    const t = ((p.getX(i)+8)/16);          // 0 at low end, 1 at high end
+    const t = 1 - ((p.getX(i) + 8) / 16);  // 0 at the high/low-slab (red) end, 1 at the high-slab (blue) end
     tmp.copy(lo).lerp(hi, t);
     col[i*3] = tmp.r; col[i*3+1] = tmp.g; col[i*3+2] = tmp.b;
   }
@@ -250,8 +253,10 @@ const gTie = stageGroup(2);
 // joists flush and level at y = J_H.
 const CUT_BACK = 0.25;            // 3" of the longitudinal joists cut back at the HIGH end
 const CUT_BACK_LOW = 2.5/12;      // 2.5" cut back at the LOW end (1" setback + 1.5" joist)
-const X_HIGH = W/2;               // +8 ft, the slab edge / high end of the space
-const X_LOW  = -W/2;              // -8 ft, the low end of the space
+// Named by SLOPE HEIGHT, not by colour: the tall-joist end is where the slab is lowest.
+const X_TALL = W/2;               // +8 ft, red end, slab at its LOWEST -> tallest joists
+const X_SHORT = -W/2;             // -8 ft, blue end, slab at its HIGHEST -> shortest joists
+const X_HIGH = X_TALL, X_LOW = X_SHORT;   // keep existing references working
 
 for (const z of joistZ){
   // joist body: box along x from -W/2 to (W/2 - CUT_BACK), top level at J_H, bottom
@@ -333,7 +338,7 @@ const gDeck = stageGroup(4);
 
 // ---- wall at one short end ----
 const gSill = stageGroup(3);
-const WALL_X = W/2 - 0.5;   // HIGH end of the slope (8.5" side)
+const WALL_X = W/2 - 0.5;   // slab-LOWEST end (red) -> tallest joists
 {
   const sill = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, D), MAT.wall);
   sill.position.set(WALL_X, 2*J_H + 0.03, 0); addTo(gSill, sill);
@@ -409,10 +414,10 @@ const STEPS = [
       'One plate per face per crossing — two plates if the joint is critical',
       'Steel blue = angle plates'] },
  {t:'Stage 3 — cross joists and the wall sill', tag:'wall bearing', cls:'rec',
-  p:'Cross joists at BOTH short ends, each cut to 10\' so it sits flush with the space edge and does not protrude, bearing edge-on-slab. At the HIGH end (8.5" side) a PAIR of 2x12s tied together; at the LOW end a single 2x12. The longitudinal joists are cut back 3" at the high end and 2.5" at the low end (1" setback + 1.5" joist thickness); every cross joist\'s TOP is cut flush with the joist tops so the whole frame ends level.',
+  p:'Cross joists at BOTH short ends, each cut to 10\' so it sits flush with the space edge and does not protrude, bearing edge-on-slab. At the slab-LOWEST end (red) a PAIR of 2x12s tied together — it needs the most height; at the slab-HIGHEST end (blue) a single 2x12. The longitudinal joists are cut back 3" at the high end and 2.5" at the low end (1" setback + 1.5" joist thickness); every cross joist\'s TOP is cut flush with the joist tops so the whole frame ends level.',
   ul:['Cross joists bear directly on the concrete at both short ends, not on the joist frame',
       'Cut the cross joists to 10\' exactly; outer face flush with the space edge',
-      'Cut back the longitudinal joists 3" at the high end and 2.5" at the low end (1" setback + 1.5" joist) so all tops finish flush and level',
+      'Cut back the longitudinal joists 3" at the slab-LOWEST end and 2.5" at the slab-HIGHEST end (1" setback + 1.5" joist) so all tops finish flush and level',
       'High-end pair tied together (A34 angle plates); the low-end joist is a single member',
       'Blue = sill line · tan = cross joists'] },
  {t:'Stage 4 — 23/32 T&G subfloor', tag:'deck', cls:'',
@@ -436,7 +441,7 @@ function renderSheet(k){
   sheet.innerHTML = body + `<div class="note">Stage ${k + 1} of ${STEPS.length} — step through the build with the tabs under the model.</div>`;
   side.innerHTML = `<div class="opt on"><h2>${c.t} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x => `<li>${x}</li>`).join('')}</ul></div>
     <div class="note"><b>Build order:</b> sleepers flat on the slab (no shims, horizontal restraint only) → joists tapered to the slab, notched at every crossing → A34 ties at all 45 crossings → cross joists and sill → T&amp;G deck screwed and glued → wall up, click LVP floating.</div>
-    <div class="key"><b>slab</b> gradient blue→red = 6"→8.5" (blue is LOW, red is HIGH) · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 angle plates · <b>blue</b> sill line · <b>cream</b> OSB deck</div>`;
+    <div class="key"><b>slab</b> gradient: <b>blue</b> = slab HIGHEST (short joists), <b>red</b> = slab LOWEST (tall joists) · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 angle plates · <b>blue</b> sill line · <b>cream</b> OSB deck</div>`;
 }
 
 let current = 0;
@@ -555,9 +560,9 @@ const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
   addDim('42.1 in o.c.', [(sleepX[1] + sleepX[2]) / 2, SL_H + 0.66, 1.6], C_MEM);
   addDim('A34 at 45 crossings', [sleepX[2], SL_H + 0.9, joistZ[3]], C_MEM);
   // slab
-  addDim('slab 6 in at this end', [-W/2 + 0.4, 0.30, D/2 + 0.5], C_SLAB);
-  addDim('slab 8.5 in at this end', [W/2 - 0.4, 0.30 + SLOPE, D/2 + 0.5], C_SLAB);
-  addDim('2.5 in rise over 16 ft', [0, 0.18 + SLOPE/2, -D/2 - 0.3], C_SLAB);
+  addDim('slab HIGH here - short joists', [-W/2 + 1.2, 0.30, D/2 + 0.5], C_SLAB);
+  addDim('slab LOW here - tall joists', [W/2 - 1.2, 0.30, D/2 + 0.5], C_SLAB);
+  addDim('2.5 in drop over 16 ft', [0, 0.30, -D/2 - 0.3], C_SLAB);
 }
 
 const dimsBtn = document.getElementById('dimsBtn');
