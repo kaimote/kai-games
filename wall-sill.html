@@ -229,17 +229,14 @@ const NJ = 9;
 const joistZ = [];
 const JOIST_DEPTH = [];   // joist depth at each end, feet
 const SLABH = [];         // slab height under each end, feet
-// Outer joists 1" back from the long edges, measured to the joist FACE (Sasha's
-// arithmetic, 2026-12-07 22:19 PST):
-//   120 - 2x1" (face setbacks) - 9x1.5" (joists) = 104.5" for 8 gaps
-//   104.5 / 8 = 13.0625" clear gap  ->  o.c. = 13.0625 + 1.5 = 14.5625"
-// Outermost centre lines at +/- (60 - 1 - 0.75) = +/-58.25".
+// NO setbacks (Sasha 22:46 PST, advised against 1" overhang lips): the outer
+// joist FACES are flush with the slab edges, centres at +/- (60 - 0.75) = +/-59.25".
+//   (120 - 9x1.5") / 8 = 13.3125" clear gaps  ->  o.c. = 13.3125 + 1.5 = 14.8125"
 {
   const D_in = D * 12;                              // 120"
-  const faceSetback = 1.0;                          // 1" from edge to the joist FACE
   const halfT = J_W * 12 / 2;                       // 0.75"
-  const outerCenter = D_in/2 - faceSetback - halfT; // 58.25"
-  const oc = (2 * outerCenter) / (NJ - 1);          // 14.5625" o.c.
+  const outerCenter = D_in/2 - halfT;               // 59.25" - face flush with edge
+  const oc = (2 * outerCenter) / (NJ - 1);          // 14.8125" o.c.
   for (let i=0;i<NJ;i++) joistZ.push((-outerCenter + i*oc) / 12);  // feet
 }
 
@@ -256,7 +253,7 @@ const gTie = stageGroup(2);
 //   red end:  two cross joists flush with the edge -> inner face at W/2 - 2*J_W
 //   blue end: one cross joist set back 1"        -> inner face at -W/2 + 1" + J_W
 const CUT_BACK = 2 * J_W;                 // 2 x 1.5" = 3" of cross joists at the red end
-const CUT_BACK_LOW = 1.0/12 + J_W;        // 1" setback + 1.5" cross joist = 2.5"
+const CUT_BACK_LOW = J_W;                 // flush: butt to the cross-joist face (1.5")
 // Named by SLOPE HEIGHT, not by colour: the tall-joist end is where the slab is lowest.
 const X_TALL = W/2;               // +8 ft, red end, slab at its LOWEST -> tallest joists
 const X_SHORT = -W/2;             // -8 ft, blue end, slab at its HIGHEST -> shortest joists
@@ -371,7 +368,7 @@ for (const z of joistZ){
 // ---- stage 4: OSB deck, PANEL BY PANEL --------------------------------------
 // Sasha 2026-12-07 21:26 PST: he needs to see each 4x8 sheet, its size and the seam
 // lines, so he understands how to cut them. Layout decision (and why):
-//   - Joists sit at 14.5625" o.c. (Sasha's arithmetic: 1" FACE setbacks, true
+//   - Joists sit at 14.8125" o.c. (Sasha's arithmetic: faces FLUSH, true
 //     1.5" joists). The deck layout is driven by SHEET geometry: 96" across the
 //     joists + a 24" ripped filler = the 120" width.
 //   - Rows: 4 rows of 29.5" across the 10-ft width, plus two 1"-wide edge strips
@@ -441,17 +438,15 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
   //   96" of sheet  -> along z  (across the joists)
   //   48" of sheet  -> along x  (with the joists)
   // Fit: z  = 96" + 24" rip = 120".  x = 192" / 48" = exactly FOUR sheets, no cutting.
-  // Sasha 22:30 PST: cut the 96" side to 89.125" so the 48" seam lands on a joist.
-  //   89.125 = 1.75" (edge -> first joist centre) + 6 x 14.5625" o.c. -> seam dead
-  //            on the 7th joist, z = +29.125".
-  //   30.875 = 1.75" + 2 x 14.5625" measured from the OPPOSITE edge -> the filler's
-  //            seam lands on the SAME joist from the other side.
-  //   INTERLACE (his word): the four 48"-wide strips alternate which end the long
-  //   panel starts from - L, R, L, R - so the seams stagger between z = +29.125"
-  //   and z = -29.125" and no seam runs continuously through the deck.
+  // Sasha 22:46 PST, no setbacks: outer joist faces flush with the slab edges,
+  // o.c. 14.8125". The 96" side is cut to 89.625" so the 48" seam lands on a joist:
+  //   89.625  = 0.75" (edge -> first joist centre) + 6 x 14.8125" -> z = +29.625"
+  //   30.375  = 0.75" + 2 x 14.8125" from the OPPOSITE edge  -> the SAME joist.
+  //   INTERLACE: the four 48"-wide strips alternate L, R, L, R so the seams stagger
+  //   between z = +29.625" and z = -29.625"; no seam runs continuously.
   const STRIP_W = 4.0;              // 48" strips across x; 4 of them = the 192" run
-  const LONG_Z  = 89.125 / 12;      // 7.4271 ft
-  const SEAM_Z  = 29.125 / 12;      // 2.4271 ft - the joist every seam lands on
+  const LONG_Z  = 89.625 / 12;      // 7.46875 ft
+  const SEAM_Z  = 29.625 / 12;      // 2.46875 ft - the joist every seam lands on
 
   let n = 0;
   for (let st = 0; st < 4; st++){
@@ -460,14 +455,14 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
     const leftFirst = (st % 2 === 0);          // L, R, L, R
     if (leftFirst){
       n++; makePanel('A' + n, x0, x1, -D/2 + GAP/2, -D/2 + LONG_Z - GAP/2,
-                     '96 cut to 89.125 x 48 - seam lands on a joist');
+                     '96 cut to 89.625 x 48 - seam lands on a joist');
       n++; makePanel('B' + n, x0, x1, -D/2 + LONG_Z + GAP/2, D/2 - GAP/2,
-                     '30.875 x 48 filler - seam on the same joist');
+                     '30.375 x 48 filler - seam on the same joist');
     } else {
       n++; makePanel('B' + n, x0, x1, -D/2 + GAP/2, D/2 - LONG_Z - GAP/2,
-                     '30.875 x 48 filler - interlaced, starts right');
+                     '30.375 x 48 filler - interlaced, starts right');
       n++; makePanel('A' + n, x0, x1, D/2 - LONG_Z + GAP/2, D/2 - GAP/2,
-                     '96 cut to 89.125 x 48 - interlaced, starts right');
+                     '96 cut to 89.625 x 48 - interlaced, starts right');
     }
   }
 
@@ -565,10 +560,8 @@ for (const sx of PAIR_X){
 // cut back 2.5" here (CUT_BACK_LOW) to make room. Single member, not a pair.
 {
   const gLow = stageGroup(3);
-  // The 2.5" cut-back ALREADY contains the 1" setback + 1.5" joist thickness, so the
-  // joist FACE sits 1" from the edge: centre = edge + 1" + half a joist width.
-  // (Previous version added CUT_BACK_LOW and J_W/2, double counting -> a 2.5" setback.)
-  const bx = X_LOW + 1.0/12 + J_W/2;               // 1" setback to the joist face
+  // Flush with the edge (Sasha 22:46): centre = edge + half a joist width.
+  const bx = X_LOW + J_W/2;                        // FLUSH with the blue-end edge
   const beamH = joistDepth(bx);
   const g = new THREE.BoxGeometry(J_W, beamH, D);  // 10 ft, centred z=0 -> within the space
   const m = new THREE.Mesh(g, MAT.joist);
@@ -604,9 +597,9 @@ const STEPS = [
       'High-end pair tied together (A34 angle plates); the low-end joist is a single member',
       'Blue = sill line · tan = cross joists'] },
  {t:'Stage 4 — 23/32 T&G subfloor', tag:'deck', cls:'',
-  p:'CUT LIST (Sasha\'s arithmetic, 22:30 PST): the 96\" side is cut SHORT to 89.125\" so the panel\'s 48\" seam lands dead on a joist - 89.125 = 1.75\" (edge to first joist centre) + 6 x 14.5625\" o.c., putting the seam on the 7th joist at z = +29.125\". The row remainder is a 30.875\" filler - 1.75\" + 2 x 14.5625\" measured from the OPPOSITE edge - so its seam lands on the SAME joist. The four 48\"-wide strips are INTERLACED L, R, L, R: alternating which end the long panel starts from, so the seams stagger between the +29.125\" and -29.125\" joists and no seam runs continuously through the deck. The blue lines remain the T&G joints between strips (the 96\" edges, perpendicular to the joists). SCREWS (dark dots) go in the field of each panel at the joists it crosses.',
-  ul:['89.125\" = 1.75\" + 6 x 14.5625\" - the 48\" seam lands on a joist, never in mid-air',
-      '30.875\" filler = 1.75\" + 2 x 14.5625\" from the far edge - same joist',
+  p:'CUT LIST (Sasha\'s arithmetic, 22:46 PST, faces FLUSH - no 1\" lips): the 96\" side is cut SHORT to 89.625\" so the panel\'s 48\" seam lands dead on a joist - 89.625 = 0.75\" (edge to first joist centre) + 6 x 14.8125\" o.c., putting the seam on the 7th joist at z = +29.625\". The row remainder is a 30.375\" filler - 0.75\" + 2 x 14.8125\" measured from the OPPOSITE edge - so its seam lands on the SAME joist. The four 48\"-wide strips are INTERLACED L, R, L, R: alternating which end the long panel starts from, so the seams stagger between the +29.625\" and -29.625\" joists and no seam runs continuously through the deck. The blue lines remain the T&G joints between strips (the 96\" edges, perpendicular to the joists). SCREWS (dark dots) go in the field of each panel at the joists it crosses.',
+  ul:['89.625\" = 0.75\" + 6 x 14.8125\" - the 48\" seam lands on a joist, never in mid-air',
+      '30.375\" filler = 0.75\" + 2 x 14.8125\" from the far edge - same joist',
       'Interlaced L/R/L/R: seams stagger, no continuous joint through the deck',
       'Blue = T&G between strips (96\" edges); dark = the staggered butt seams',
       'Screws in the field at every joist a panel crosses; glue all T&G seams'] },
@@ -739,7 +732,7 @@ const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
   addDim('wall 9 ft tall', [WALL_X, 2*J_H + WALL_H*0.06 + 0.9, 0], C_SPACE);
   // members
   addDim('2x12 joists, bottoms cut to the slab', [0, J_H + 0.5, joistZ[0]], C_MEM);
-  addDim('14.5625 in o.c. (14 9/16), 1 in face setback', [0, J_H + 0.28, (joistZ[2] + joistZ[3]) / 2], C_MEM);
+  addDim('14.8125 in o.c. (14 13/16), faces flush', [0, J_H + 0.28, (joistZ[2] + joistZ[3]) / 2], C_MEM);
   addDim('2x6 sleeper 1.5 in', [sleepX[1], SL_H + 0.42, 0], C_MEM);
   addDim('42.1 in o.c.', [(sleepX[1] + sleepX[2]) / 2, SL_H + 0.66, 1.6], C_MEM);
   addDim('A34 at 45 crossings', [sleepX[2], SL_H + 0.9, joistZ[3]], C_MEM);
