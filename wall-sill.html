@@ -200,6 +200,46 @@ const gSlab = stageGroup(0);
   addTo(gSlab, m);
 }
 
+// 6-mil vapor barrier (Sasha 23:42 PST): film over the slab, upturned 7" onto
+// the stem walls on the two long sides and the blue end; trimmed flush at the
+// RED end (no upturn there). Sleepers and joists bear on the film, not the slab.
+{
+  const filmMat = new THREE.MeshStandardMaterial({ color: 0x30363f, roughness: .3,
+    metalness: .15, transparent: true, opacity: .5, side: THREE.DoubleSide });
+  const UP = 7 / 12;                              // 7" upturn
+  // main sheet: follows the slab surface, 0.006 ft above it
+  {
+    const g = new THREE.PlaneGeometry(W - 0.04, D - 0.04, 32, 2); g.rotateX(-Math.PI/2);
+    const p = g.attributes.position;
+    for (let i=0;i<p.count;i++) p.setY(i, slabY(p.getX(i)) + 0.006);
+    g.computeVertexNormals();
+    addTo(gSlab, new THREE.Mesh(g, filmMat));
+  }
+  // vertical flap whose bottom edge follows the sloped slab
+  function upturn(points){
+    const verts = [], idx = [];
+    for (let i=0;i<points.length;i++){
+      const x = points[i][0], z = points[i][1];
+      const yb = slabY(x) + 0.006, yt = yb + UP;
+      verts.push(x, yb, z,  x, yt, z);
+    }
+    for (let i=0;i<points.length-1;i++){
+      const a = i*2;
+      idx.push(a, a+2, a+1,  a+1, a+2, a+3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    addTo(gSlab, new THREE.Mesh(g, filmMat));
+  }
+  const lineX = z => Array.from({length:33}, (_,i) => [-W/2 + W*i/32, z]);
+  const lineZ = x => Array.from({length:21}, (_,i) => [x, -D/2 + D*i/20]);
+  upturn(lineX( D/2 - 0.02));     // long side +z
+  upturn(lineX(-D/2 + 0.02));     // long side -z
+  upturn(lineZ(-W/2 + 0.02));     // blue end - the red end stays trimmed flush
+}
+
 // sleepers: 5, FLAT (1.5" tall, 5.5" along the joist run), running the 10-ft width.
 // First sleeper's near edge ~12" from the existing short-edge wall; last near the NEW wall.
 // -> centres at 14.75", 56.88", 99.00", 141.12", 183.25" from the existing wall (42.12" o.c.)
@@ -610,11 +650,13 @@ for (const sx of PAIR_X){
 
 const STEPS = [
  {t:'Stage 0 — clean the slab, lay the sleepers', tag:'start', cls:'rec',
-  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run). Lay 5 × 2x6 PTDF sleepers FLAT — straight on the slab, NO shims, tops NOT leveled. The slab slopes only along the joist run and each sleeper crosses it at a fixed x, so every underside sits flat with nothing to shim. First near edge ~12" from the existing short wall, last ~6" clear of the new wall line: 42.1" centres. Nothing bears on these — they exist to stop the frame shifting horizontally.',
-  ul:['No shims, no leveling: a sleeper at a fixed x is level across the width by geometry',
-      'Anchor each sleeper to the slab (powder-actuated, or adhesive + mechanical per your slab)',
+  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run), then roll out the 6-mil vapor barrier. YOUR ROLL (120" wide × 20 ft) COVERS IT: floor takes 16 ft of the roll, the 7" blue-end upturn takes 7" more — 16 ft 7" total — and the ~3 ft 5" of leftover yields the two 7" × 16-ft long-side strips, each needing ONE taped splice (120" + 72") because the roll is exactly as wide as the floor. Upturns 6-7" onto the stem walls on both long sides and the blue end; trim flush at the red end — no upturn there. Then lay 5 × 2x6 PTDF sleepers FLAT on the film — straight, NO shims, tops NOT leveled. The slab slopes only along the joist run and each sleeper crosses it at a fixed x, so every underside sits flat with nothing to shim. First near edge ~12" from the existing short wall, last ~6" clear of the new wall line: 42.1" centres. Nothing bears on these — they exist to stop the frame shifting horizontally.',
+  ul:['6-mil film goes between slab and wood: sleepers and joists bear on it, not on the slab',
+      'Long-side strips need one taped splice each (120" + 72") — the roll is exactly floor-wide',
+      'No shims, no leveling: a sleeper at a fixed x is level across the width by geometry',
+      'Anchor each sleeper to the slab THROUGH the film (powder-actuated, or adhesive + mechanical)',
       'Their job is horizontal movement prevention — bearing comes from the slab under the joists',
-      'Amber = sleepers · grey = slab'] },
+      'Amber = sleepers · grey = slab · dark translucent = vapor barrier'] },
  {t:'Stage 1 — tapered joists on the slab, notched at the sleepers', tag:'frame', cls:'',
   p:'Run 2x12 PTDF joists the 16-ft direction, 16" o.c. (9 of them). Taper the bottom to follow the slab so they bear along its full length; keep the top edge level. At every sleeper crossing the joist is NOTCHED so the sleeper passes through without lifting the joist — the sleepers carry nothing.',
   ul:['Notch depth = the sleeper height (1.5"); the joist keeps bearing on the slab through the notch',
