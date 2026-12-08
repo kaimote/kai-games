@@ -122,6 +122,10 @@ const SLOPE = 0.2083;            // 8.5" - 6" = 2.5" of slab rise over 16 ft
 // So the slab surface FALLS toward +x. One definition, used by the slab plane,
 // the joist taper, the sleeper seats and the colour ramp.
 const slabY = x => ((8 - x) / 16) * SLOPE;
+// Joist depth tapers with the slab: 6" where the slab is HIGHEST (blue, x=-8)
+// and 8.5" where the slab is LOWEST (red, x=+8). Linear along the run.
+const DEP_BLUE = 0.5, DEP_RED = 8.5/12;   // 6" and 8.5" in feet
+const joistDepth = x => DEP_BLUE + ((x + 8) / 16) * (DEP_RED - DEP_BLUE);  // 0 at blue, 1 at red
 const SL_H = 0.125;               // 2x6 sleeper FLAT: 1.5" tall = 0.125 ft
 const J_H  = 0.9375;             // 2x12 joist: 11.25" -> 0.9375 ft
 const J_W  = 0.1146;             // 1.5" actual width... use 1.5" = 0.125; keep visual 0.115
@@ -221,7 +225,8 @@ for (const x of sleepX){
 const gJoist = stageGroup(1);
 const NJ = 9;
 const joistZ = [];
-const JOIST_DEPTH = [];   // per-joist [slabY@xA, top@xA, slabY@xB, top@xB] in feet
+const JOIST_DEPTH = [];   // joist depth at each end, feet
+const SLABH = [];         // slab height under each end, feet
 // Outer joists ~1" setback from the long edges (centre lines at +/-59"), the rest spread
 // at equal 14.75" o.c. across the remaining span. (Sasha, 2026-12-07 15:21 PST.)
 {
@@ -264,10 +269,14 @@ for (const z of joistZ){
   const x0 = -W/2 + CUT_BACK_LOW, x1 = W/2 - CUT_BACK;
   const verts = [], idx = [], uvs = [];
   const zA = -J_W/2, zB = J_W/2;
+  // SASHA (2026-12-07 17:46 PST): the joist DEPTH is what is tapered — 6" at the blue
+  // end (where the slab is highest) growing to 8.5" at the red end (where the slab is
+  // lowest). The 6"->8.5" figures are the slab heights, so the exposed joist depth at
+  // each end equals them: top of joist = slab height + joist depth.
   for (let i=0;i<=segs;i++){
     const x  = x0 + (x1 - x0) * (i/segs);
-    const yb = slabY(x);          // underside bears on the slab
-    const yt = yb + J_H;          // constant depth -> level top plane
+    const yb = slabY(x);            // underside bears on the slab
+    const yt = yb + joistDepth(x);  // depth tapers 6" -> 8.5"; top follows the frame line
     verts.push(x, yb, zA,  x, yb, zB,  x, yt, zA,  x, yt, zB);
     uvs.push(i/segs, 0,  i/segs, 1,  i/segs, 0,  i/segs, 1);
   }
@@ -291,7 +300,8 @@ for (const z of joistZ){
   m.position.set(0, 0, z);
   addTo(gJoist, m);
   const xA = -W/2 + CUT_BACK_LOW, xB = W/2 - CUT_BACK;
-  JOIST_DEPTH.push([slabY(xA), slabY(xB)]);        // slab height under each end
+  JOIST_DEPTH.push([joistDepth(xA), joistDepth(xB)]);   // joist depth at each end
+  SLABH.push([slabY(xA), slabY(xB)]);                    // slab height under each end
 
   // stage 2: A34 corner ties at every joist/sleeper crossing (per Sasha's photo).
   // A Simpson A34 is a 90-degree L bracket: the HORIZONTAL leg face-nailes to the
@@ -346,8 +356,16 @@ for (const z of joistZ){
 // ---- stage 4: OSB deck ----
 const gDeck = stageGroup(4);
 {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(W, OSB, D), MAT.osb);
-  m.position.set(0, J_H + OSB/2, 0); addTo(gDeck, m);
+  // The joist TOPS now follow the frame line (slab + tapered depth), so the deck is a
+  // sloped plate laid on them, not a level slab at J_H.
+  const g = new THREE.PlaneGeometry(W, D, 48, 1); g.rotateX(-Math.PI/2);
+  const p = g.attributes.position;
+  for (let i=0;i<p.count;i++){
+    const x = p.getX(i);
+    p.setY(i, slabY(x) + joistDepth(x) + OSB);   // sits on the joist tops
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, MAT.osb); addTo(gDeck, m);
 }
 
 // ---- wall at one short end ----
@@ -368,7 +386,8 @@ const WALL_X = W/2 - 0.5;   // slab-LOWEST end (red) -> tallest joists
 // with the space edge at x = +W/2. Each is 10 ft long (D), centred at z=0 so it spans
 // -5..+5 exactly — within the space, not protruding. Tops cut flush with the longitudinal
 // joist tops (y = J_H); the longitudinal joists are cut back 3" (CUT_BACK) to make room.
-const BEAM_H = J_H - slabY(X_HIGH - J_W);        // slab-to-joist-top height at that end
+const BEAM_H = joistDepth(X_HIGH - J_W);         // 8.5" end: depth per Sasha
+const BEAM_H_LOW = joistDepth(X_LOW + 1.0/12);   // 6" end
 // two members of the pair, side by side in x, outer face flush with the edge:
 const PAIR_X = [X_HIGH - 1.0/12 - J_W/2, X_HIGH - 1.0/12 - J_W*1.5];  // 1" setback, matching the low end
 for (const sx of PAIR_X){
@@ -400,7 +419,7 @@ for (const sx of PAIR_X){
   // joist FACE sits 1" from the edge: centre = edge + 1" + half a joist width.
   // (Previous version added CUT_BACK_LOW and J_W/2, double counting -> a 2.5" setback.)
   const bx = X_LOW + 1.0/12 + J_W/2;               // 1" setback to the joist face
-  const beamH = J_H - slabY(bx);
+  const beamH = joistDepth(bx);
   const g = new THREE.BoxGeometry(J_W, beamH, D);  // 10 ft, centred z=0 -> within the space
   const m = new THREE.Mesh(g, MAT.joist);
   m.position.set(bx, slabY(bx) + beamH/2, 0);      // bottom edge on the slab
@@ -504,8 +523,6 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('lostpointercapture', endPointer);
 canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(8, Math.min(70, dist + e.deltaY*0.02)); }, { passive:false });
-['touchstart','touchmove','touchend','gesturestart','gesturechange'].forEach(ev =>
-  canvas.addEventListener(ev, e => e.preventDefault(), { passive:false }));
 
 function resize(){
   const w = stage.clientWidth, h = stage.clientHeight;
@@ -575,10 +592,8 @@ const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
   addDim('A34 at 45 crossings', [sleepX[2], SL_H + 0.9, joistZ[3]], C_MEM);
   // slab
   addDim('slab HIGH here - short joists', [-W/2 + 1.2, 0.30, D/2 + 0.5], C_SLAB);
-  addDim('joist 2x12, 11.25 in deep | slab ' + ((JOIST_DEPTH[0] ? JOIST_DEPTH[0][0]*12 : 0).toFixed(2)) + ' in high here',
-         [-W/2 + 2.4, J_H + 0.62, joistZ[Math.floor(joistZ.length/2)]], C_MEM);
-  addDim('joist 2x12, 11.25 in deep | slab ' + ((JOIST_DEPTH[0] ? JOIST_DEPTH[0][1]*12 : 0).toFixed(2)) + ' in high here',
-         [W/2 - 2.4, J_H + 0.62, joistZ[Math.floor(joistZ.length/2)]], C_MEM);
+  addDim('joist ' + ((JOIST_DEPTH[0] ? JOIST_DEPTH[0][0]*12 : 0).toFixed(2)) + ' in deep, cut to the ' + ((SLABH[0] ? SLABH[0][0]*12 : 0).toFixed(2)) + ' in slab here', [-W/2 + 2.4, J_H + 0.62, joistZ[Math.floor(joistZ.length/2)]], C_MEM);
+  addDim('joist ' + ((JOIST_DEPTH[0] ? JOIST_DEPTH[0][1]*12 : 0).toFixed(2)) + ' in deep, cut to the ' + ((SLABH[0] ? SLABH[0][1]*12 : 0).toFixed(2)) + ' in slab here', [W/2 - 2.4, J_H + 0.62, joistZ[Math.floor(joistZ.length/2)]], C_MEM);
   addDim('slab LOW here - tall joists', [W/2 - 1.2, 0.30, D/2 + 0.5], C_SLAB);
   addDim('2.5 in drop over 16 ft', [0, 0.30, -D/2 - 0.3], C_SLAB);
 }
