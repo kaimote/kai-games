@@ -837,16 +837,41 @@ const LVP_JOINTS = [];                               // per-row end joints, inch
 
   const yLVP = frameYish(0) + OSB + 0.006;           // deck top is level; +0.006 avoids z-fighting
   const GAP = 0.02;                                  // ~1/4" expansion gap at every boundary
-  // Sasha 00:27 PST: the LVP does NOT run under the wall. It is cut at the
-  // wall's inner face less the 1/4" gap; the wall sits on the bare subfloor.
-  const wallFace = WALL_X - (3.5/12)/2;              // wall inner face: 7.7083 ft
-  const x0 = -W/2 + GAP, x1 = wallFace - GAP;        // blue-end gap; red end stops at the wall
+  const DW_T = 0.5 / 12;                             // 1/2" drywall (both faces, stage 5)
+  // Sasha 00:27 + 00:28 PST: the LVP does NOT run under the wall - it is cut
+  // 1/4" off the DRYWALL face on the room side; the wall (drywalled both
+  // sides) sits on the bare subfloor.
+  const dwFace = WALL_X - (3.5/12)/2 - DW_T;         // room-side drywall face: 7.6666 ft
+  const x0 = -W/2 + GAP, x1 = dwFace - GAP;          // blue-end gap; red end stops at the drywall
   const g = new THREE.PlaneGeometry(x1 - x0, D - GAP * 2);
   g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
     map: tex, roughness: .55, metalness: .02 }));
   m.position.set((x0 + x1) / 2, yLVP, 0);
   addTo(gFinish, m);
+
+  // Drywall on BOTH faces of the partition (Sasha 00:28 PST): the OUTER side
+  // runs all the way down to the slab, covering the cross-joist ends and the
+  // deck edge under the wall; the ROOM side stops ~1/2" above the finished
+  // floor (baseboard covers the gap). The future-door opening is drywalled
+  // over too - the centre stud is its backing.
+  const dwMat = new THREE.MeshStandardMaterial({ color: 0xd6d3ca, roughness: .95 });
+  const wallTop = frameYish(WALL_X) + OSB + WALL_H;  // 9.768 ft
+  // room side: from ~1/2" above the LVP to the wall top, on the wall's inner face
+  {
+    const yb = yLVP + 0.046;
+    const m2 = new THREE.Mesh(new THREE.BoxGeometry(DW_T, wallTop - yb, D), dwMat);
+    m2.position.set(WALL_X - (3.5/12)/2 - DW_T/2, (yb + wallTop) / 2, 0);
+    addTo(gFinish, m2);
+  }
+  // outer side: from the slab to the wall top, beyond the space edge (x = 8.0)
+  // - covers the cross-joist ends and the deck edge below the wall
+  {
+    const yb = 0.01;
+    const m2 = new THREE.Mesh(new THREE.BoxGeometry(DW_T, wallTop - yb, D), dwMat);
+    m2.position.set(W/2 + DW_T/2, (yb + wallTop) / 2, 0);
+    addTo(gFinish, m2);
+  }
 }
 
 // ---- option additions ----
@@ -891,8 +916,9 @@ const STEPS = [
       'Temporary centre stud in the opening = drywall backing for now — cut it out when the door goes in',
       'Wall flush with the space edge at the red end — no setback'] },
  {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
-  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, end joints staggered with a MINIMUM 6" clearance between neighbouring rows, ¼" expansion gap at every boundary — and the flooring is CUT at the wall, never run under it: the wall sits on the bare subfloor and the LVP butts to it with the ¼" gap (baseboard covers it).',
-  ul:['¼" expansion gap all round; the LVP is cut at the wall face — it never runs under the wall',
+  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, end joints staggered with a MINIMUM 6" clearance between neighbouring rows, ¼" expansion gap at every boundary — and the flooring is CUT at the wall, never run under it: the wall sits on the bare subfloor and the LVP butts to its DRYWALL with the ¼" gap (baseboard covers it). The wall is drywalled on BOTH sides: the outer side runs all the way down to the slab, covering the cross-joist ends under the wall; the room side stops ½" above the floor. The future-door opening is drywalled over — the centre stud is its backing.',
+  ul:['¼" expansion gap all round; the LVP is cut at the drywall face — it never runs under the wall',
+      'Drywall both sides: the outer side runs to the slab, covering the cross-joist ends under the wall',
       'Planks along the 16-ft run; end joints >= 6" apart between neighbouring rows',
       'Straightedge first: nothing over ±3/16" in 10 ft means no skim coat'] },
 ];
