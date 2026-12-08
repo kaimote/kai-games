@@ -263,6 +263,26 @@ for (const x of sleepX){
   addTo(gSlab, m);
 }
 
+// 5/8" x 4" concrete anchor bolts (Sasha 23:52 PST): TWO per sleeper, 6 ft
+// apart - 3 ft each side of the sleeper's centre (z = -3 and +3). Drilled
+// through the vapor barrier into the slab. Heads exaggerated so they read at
+// viewing distance; the 4" shaft is mostly inside wood + concrete.
+{
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xc3c9d1, roughness: .25, metalness: .9 });
+  const shaftMat = new THREE.MeshStandardMaterial({ color: 0x777d85, roughness: .5, metalness: .85 });
+  for (const x of sleepX){
+    for (const z of [-3, 3]){
+      const yTop = slabY(x) + SL_H;                   // sleeper top face
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 0.028, 12), headMat);
+      head.position.set(x, yTop + 0.014, z);
+      addTo(gSlab, head);
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.028, 10), shaftMat);
+      bolt.position.set(x, yTop + 0.042, z);          // exposed end of the 4" anchor
+      addTo(gSlab, bolt);
+    }
+  }
+}
+
 // ---- stage 1: joists, run the 16-ft direction, tapered to the slab ----
 const gJoist = stageGroup(1);
 const NJ = 9;
@@ -417,6 +437,8 @@ for (const z of joistZ){
 //   - Total: 8 sheets, each ripped to 29.5" x 8'0", plus the two 1" strips off-cuts.
 const gDeck = stageGroup(4);
 const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
+const deckMarks = new THREE.Group();   // seams + screws: hidden once LVP is down
+gDeck.add(deckMarks);
 {
   const GAP = 0.012;                      // visual seam gap (~1/8"); real T&G gap is 1/32"
   const frameY = x => slabY(x) + joistDepth(x);   // top of the joists
@@ -522,7 +544,7 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
       const g = new THREE.BoxGeometry(0.05, 0.02, D - 0.02);
       const m = new THREE.Mesh(g, tgMat);
       m.position.set(xj, frameYish(xj) + OSB + 0.012, 0);
-      addTo(gDeck, m);
+      addTo(deckMarks, m);
     }
 
     // Butt seams: one 48"-long constant-z seam per strip, alternating between the
@@ -533,7 +555,7 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
       const g = new THREE.BoxGeometry(STRIP_W - 0.02, 0.02, 0.05);
       const m = new THREE.Mesh(g, buttMat);
       m.position.set((xa + xb) / 2, frameYish((xa + xb) / 2) + OSB + 0.012, zj);
-      addTo(gDeck, m);
+      addTo(deckMarks, m);
     }
 
     // ---- FASTENERS (Sasha 23:12 PST) --------------------------------------
@@ -546,7 +568,7 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
     function addFast(x, z){
       const m = new THREE.Mesh(fastGeo, screw);
       m.position.set(x, frameYish(x) + OSB + 0.02, z);
-      addTo(gDeck, m);
+      addTo(deckMarks, m);
     }
     // (0) PERIMETER short edges (z = -D/2 and +D/2): one CONTINUOUS 6" grid the
     //     whole 16 ft, 3/8" inside the edge. Where the grid passes a strip
@@ -645,18 +667,93 @@ for (const sx of PAIR_X){
   addTo(gLow, m);
 }
 
+// ---- stage 5: click LVP — gray-oyster, planks along the room's LONG axis ----
+// Sasha 23:52 PST: visualize the finished floor. Planks run the 16-ft direction.
+// The frame top is LEVEL (slabY + joistDepth is constant by design), so the deck
+// top is a flat plane and the LVP is one flat sheet on it. Deck seam/screw
+// markers are hidden at this stage (deckMarks) so the floor reads clean.
+const gFinish = stageGroup(5);
+{
+  const PPF = 128;                                   // 128 px per foot
+  const CW = W * PPF, CH = D * PPF;                  // 2048 x 1280
+  const cv = document.createElement('canvas');
+  cv.width = CW; cv.height = CH;
+  const ctx = cv.getContext('2d');
+  let seed = 42;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+
+  const ROWS = 15;                                   // 8" planks -> 15 rows in 10 ft
+  const rowH = CH / ROWS;
+  for (let r = 0; r < ROWS; r++){
+    const y0 = r * rowH;
+    // planks in this row: 4-6 ft long, end joints staggered row to row
+    let x = -(rnd() * 5 + 1) * PPF;                  // start off-canvas
+    while (x < CW){
+      const len = (48 + rnd() * 24) * PPF / 12;      // 48-72" planks
+      const x1 = Math.min(x + len, CW);
+      const xa = Math.max(x, 0);
+      if (x1 > xa){
+        // gray-oyster: light gray with a faint green/warm drift per plank
+        const hue = 70 + rnd() * 35;
+        const sat = 5 + rnd() * 6;
+        const lig = 64 + rnd() * 9;
+        ctx.fillStyle = `hsl(${hue.toFixed(0)} ${sat.toFixed(1)}% ${lig.toFixed(1)}%)`;
+        ctx.fillRect(xa, y0, x1 - xa, rowH + 0.5);
+        // grain: faint streaks running along each plank
+        for (let st = 0; st < 22; st++){
+          const sy = y0 + 2 + rnd() * (rowH - 4);
+          const a = 0.035 + rnd() * 0.05;
+          ctx.strokeStyle = rnd() > 0.45
+            ? `rgba(70,74,66,${a.toFixed(3)})`
+            : `rgba(242,244,238,${a.toFixed(3)})`;
+          ctx.lineWidth = 0.8 + rnd() * 1.4;
+          ctx.beginPath();
+          const sx0 = xa + rnd() * 40;
+          ctx.moveTo(sx0, sy);
+          for (let k = 1; k <= 6; k++)
+            ctx.lineTo(sx0 + (x1 - xa) * k / 6, sy + (rnd() - 0.5) * 4);
+          ctx.stroke();
+        }
+      }
+      // end-joint line between planks in the row
+      if (x + len < CW){
+        ctx.fillStyle = 'rgba(50,52,46,0.5)';
+        ctx.fillRect(x + len - 1.5, y0, 3, rowH);
+      }
+      x += len;
+    }
+    // row seam: dark line + a faint bevel highlight under it
+    ctx.fillStyle = 'rgba(50,52,46,0.45)';
+    ctx.fillRect(0, y0 - 1, CW, 2);
+    ctx.fillStyle = 'rgba(245,246,240,0.22)';
+    ctx.fillRect(0, y0 + 1.5, CW, 1.2);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+  const yLVP = frameYish(0) + OSB + 0.006;           // deck top is level; +0.006 avoids z-fighting
+  const GAP = 0.02;                                  // ~1/4" perimeter gap (baseboard covers it)
+  const g = new THREE.PlaneGeometry(W - GAP * 2, D - GAP * 2);
+  g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
+    map: tex, roughness: .55, metalness: .02 }));
+  m.position.set(0, yLVP, 0);
+  addTo(gFinish, m);
+}
+
 // ---- option additions ----
 
 
 const STEPS = [
  {t:'Stage 0 — clean the slab, lay the sleepers', tag:'start', cls:'rec',
-  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run), then roll out the 6-mil vapor barrier. YOUR ROLL (120" wide × 20 ft) COVERS IT: floor takes 16 ft of the roll, the 7" blue-end upturn takes 7" more — 16 ft 7" total — and the ~3 ft 5" of leftover yields the two 7" × 16-ft long-side strips, each needing ONE taped splice (120" + 72") because the roll is exactly as wide as the floor. Upturns 6-7" onto the stem walls on both long sides and the blue end; trim flush at the red end — no upturn there. Then lay 5 × 2x6 PTDF sleepers FLAT on the film — straight, NO shims, tops NOT leveled. The slab slopes only along the joist run and each sleeper crosses it at a fixed x, so every underside sits flat with nothing to shim. First near edge ~12" from the existing short wall, last ~6" clear of the new wall line: 42.1" centres. Nothing bears on these — they exist to stop the frame shifting horizontally.',
+  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run), then roll out the 6-mil vapor barrier. YOUR ROLL (120" wide × 20 ft) COVERS IT: floor takes 16 ft of the roll, the 7" blue-end upturn takes 7" more — 16 ft 7" total — and the ~3 ft 5" of leftover yields the two 7" × 16-ft long-side strips, each needing ONE taped splice (120" + 72") because the roll is exactly as wide as the floor. Upturns 6-7" onto the stem walls on both long sides and the blue end; trim flush at the red end — no upturn there. Then lay 5 × 2x6 PTDF sleepers FLAT on the film — straight, NO shims, tops NOT leveled. The slab slopes only along the joist run and each sleeper crosses it at a fixed x, so every underside sits flat with nothing to shim. First near edge ~12" from the existing short wall, last ~6" clear of the new wall line: 42.1" centres. Nothing bears on these — they exist to stop the frame shifting horizontally. ANCHORING: TWO 5/8" × 4" concrete anchor bolts per sleeper, 6 ft apart — 3 ft left and 3 ft right of its centre — drilled through the film into the slab.',
   ul:['6-mil film goes between slab and wood: sleepers and joists bear on it, not on the slab',
       'Long-side strips need one taped splice each (120" + 72") — the roll is exactly floor-wide',
       'No shims, no leveling: a sleeper at a fixed x is level across the width by geometry',
-      'Anchor each sleeper to the slab THROUGH the film (powder-actuated, or adhesive + mechanical)',
+      '2 × 5/8" × 4" concrete anchors per sleeper, 6 ft apart (3 ft each side of centre), through the film into the slab',
       'Their job is horizontal movement prevention — bearing comes from the slab under the joists',
-      'Amber = sleepers · grey = slab · dark translucent = vapor barrier'] },
+      'Amber = sleepers · grey = slab · dark translucent = vapor barrier · steel studs = 5/8 × 4 anchors'] },
  {t:'Stage 1 — tapered joists on the slab, notched at the sleepers', tag:'frame', cls:'',
   p:'Run 2x12 PTDF joists the 16-ft direction, 16" o.c. (9 of them). Taper the bottom to follow the slab so they bear along its full length; keep the top edge level. At every sleeper crossing the joist is NOTCHED so the sleeper passes through without lifting the joist — the sleepers carry nothing.',
   ul:['Notch depth = the sleeper height (1.5"); the joist keeps bearing on the slab through the notch',
@@ -682,10 +779,10 @@ const STEPS = [
       'Blue = T&G between strips (96\" edges); dark = the staggered butt seams',
       'Screws in the field at every joist a panel crosses; glue all T&G seams'] },
  {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
-  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — no adhesive, and no self-leveler unless the straightedge says so.',
+  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, staggered end joints, ¼" expansion gap at the walls (baseboard covers it).',
   ul:['¼" expansion gap all round, including against the new wall',
-      'Straightedge first: nothing over ±3/16" in 10 ft means no skim coat',
-      'Garage slabs bleed moisture — 6-mil poly under the joists if you can still reach it'] },
+      'Planks along the 16-ft run; stagger the end joints row to row',
+      'Straightedge first: nothing over ±3/16" in 10 ft means no skim coat'] },
 ];
 
 const sheet = document.getElementById('sheet');
@@ -697,7 +794,7 @@ function renderSheet(k){
   sheet.innerHTML = body + `<div class="note">Stage ${k + 1} of ${STEPS.length} — step through the build with the tabs under the model.</div>`;
   side.innerHTML = `<div class="opt on"><h2>${c.t} ${tag}</h2><p>${c.p}</p><ul>${c.ul.map(x => `<li>${x}</li>`).join('')}</ul></div>
     <div class="note"><b>Build order:</b> sleepers flat on the slab (no shims, horizontal restraint only) → joists tapered to the slab, notched at every crossing → A34 ties at all 45 crossings → cross joists and sill → T&amp;G deck screwed and glued → wall up, click LVP floating.</div>
-    <div class="key"><b>slab</b> gradient: <b>blue</b> = slab HIGHEST (short joists), <b>red</b> = slab LOWEST (tall joists) · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 angle plates · <b>blue</b> sill line · <b>cream</b> OSB deck</div>`;
+    <div class="key"><b>slab</b> gradient: <b>blue</b> = slab HIGHEST (short joists), <b>red</b> = slab LOWEST (tall joists) · <b>amber</b> sleepers · <b>tan</b> joists · <b>steel</b> A34 angle plates · <b>blue</b> sill line · <b>cream</b> OSB deck · <b>gray-oyster</b> LVP (stage 5)</div>`;
 }
 
 let current = 0;
@@ -706,6 +803,7 @@ function setStep(k){
   document.querySelectorAll('[data-step]').forEach(el => el.classList.toggle('on', +el.dataset.step === k));
   renderSheet(k);
   applyStage(k);
+  deckMarks.visible = (k < 5);        // the LVP floor covers the deck markers
   renderer.render(scene, camera);
 }
 document.querySelectorAll('[data-step]').forEach(el => {
@@ -814,6 +912,7 @@ const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
   addDim('2x6 sleeper 1.5 in', [sleepX[1], SL_H + 0.42, 0], C_MEM);
   addDim('42.1 in o.c.', [(sleepX[1] + sleepX[2]) / 2, SL_H + 0.66, 1.6], C_MEM);
   addDim('A34 at 45 crossings', [sleepX[2], SL_H + 0.9, joistZ[3]], C_MEM);
+  addDim('5/8 x 4 in anchors, 6 ft apart', [sleepX[2], SL_H + 0.3, 3.0], C_MEM);
   // slab
   addDim('slab HIGH here - short joists', [-W/2 + 1.2, 0.30, D/2 + 0.5], C_SLAB);
   addDim('joist ' + ((JOIST_DEPTH[0] ? JOIST_DEPTH[0][0]*12 : 0).toFixed(2)) + ' in deep, cut to the ' + ((SLABH[0] ? SLABH[0][0]*12 : 0).toFixed(2)) + ' in slab here', [-W/2 + 2.4, J_H + 0.62, joistZ[Math.floor(joistZ.length/2)]], C_MEM);
