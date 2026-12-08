@@ -673,6 +673,7 @@ for (const sx of PAIR_X){
 // top is a flat plane and the LVP is one flat sheet on it. Deck seam/screw
 // markers are hidden at this stage (deckMarks) so the floor reads clean.
 const gFinish = stageGroup(5);
+const LVP_JOINTS = [];                               // per-row end joints, inches
 {
   const PPF = 128;                                   // 128 px per foot
   const CW = W * PPF, CH = D * PPF;                  // 2048 x 1280
@@ -684,13 +685,37 @@ const gFinish = stageGroup(5);
 
   const ROWS = 15;                                   // 8" planks -> 15 rows in 10 ft
   const rowH = CH / ROWS;
+  // Sasha 23:57 PST: MINIMUM 6" between short-edge (end) joints of NEIGHBOURING
+  // rows - a joint in row r never lands within 6" (horizontally) of any joint in
+  // row r-1. Rows are built in order, so each row is checked against the
+  // previous row's joint list. Joints are recorded in inches for verification.
+  const MIN_GAP = 6 * PPF / 12;                      // 6" in px
+  const MIN_LEN = 24 * PPF / 12, MAX_LEN = 72 * PPF / 12;   // 2-6 ft planks
+  function pickJoint(x, prev){
+    const lo = x + MIN_LEN, hi = x + MAX_LEN;
+    const zones = prev.map(pj => [pj - MIN_GAP, pj + MIN_GAP]).sort((a, b) => a[0] - b[0]);
+    const allowed = [];
+    let cur = lo;
+    for (const [a, b] of zones){
+      if (b <= lo || a >= hi) continue;
+      if (a > cur) allowed.push([cur, Math.min(a, hi)]);
+      cur = Math.max(cur, b);
+      if (cur >= hi) break;
+    }
+    if (cur < hi) allowed.push([cur, hi]);
+    const good = allowed.filter(([a, b]) => b - a > 4);
+    if (!good.length) return hi;                     // fallback: longest plank
+    const [a, b] = good[Math.floor(rnd() * good.length)];
+    return a + rnd() * (b - a);
+  }
+  let prevJoints = [];
   for (let r = 0; r < ROWS; r++){
     const y0 = r * rowH;
-    // planks in this row: 4-6 ft long, end joints staggered row to row
-    let x = -(rnd() * 5 + 1) * PPF;                  // start off-canvas
+    let x = -(rnd() * 5 + 1) * PPF;                  // first joint off-canvas
+    const joints = [];
     while (x < CW){
-      const len = (48 + rnd() * 24) * PPF / 12;      // 48-72" planks
-      const x1 = Math.min(x + len, CW);
+      const jx = pickJoint(x, prevJoints);           // >= 6" clear of the prev row
+      const x1 = Math.min(jx, CW);
       const xa = Math.max(x, 0);
       if (x1 > xa){
         // gray-oyster: light gray with a faint green/warm drift per plank
@@ -716,12 +741,15 @@ const gFinish = stageGroup(5);
         }
       }
       // end-joint line between planks in the row
-      if (x + len < CW){
+      if (jx < CW){
         ctx.fillStyle = 'rgba(50,52,46,0.5)';
-        ctx.fillRect(x + len - 1.5, y0, 3, rowH);
+        ctx.fillRect(jx - 1.5, y0, 3, rowH);
       }
-      x += len;
+      joints.push(jx);
+      x = jx;
     }
+    prevJoints = joints;
+    LVP_JOINTS.push(joints.map(jx => +(jx / PPF * 12).toFixed(2)));   // inches
     // row seam: dark line + a faint bevel highlight under it
     ctx.fillStyle = 'rgba(50,52,46,0.45)';
     ctx.fillRect(0, y0 - 1, CW, 2);
@@ -779,9 +807,9 @@ const STEPS = [
       'Blue = T&G between strips (96\" edges); dark = the staggered butt seams',
       'Screws in the field at every joist a panel crosses; glue all T&G seams'] },
  {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
-  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, staggered end joints, ¼" expansion gap at the walls (baseboard covers it).',
+  p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — gray-oyster, planks running the room\'s LONG axis (the 16-ft direction) so the floor reads long — no adhesive, and no self-leveler unless the straightedge says so. The model shows the finished floor: 8" planks, end joints staggered with a MINIMUM 6" clearance between neighbouring rows, ¼" expansion gap at the walls (baseboard covers it).',
   ul:['¼" expansion gap all round, including against the new wall',
-      'Planks along the 16-ft run; stagger the end joints row to row',
+      'Planks along the 16-ft run; end joints >= 6" apart between neighbouring rows',
       'Straightedge first: nothing over ±3/16" in 10 ft means no skim coat'] },
 ];
 
@@ -941,6 +969,7 @@ window.__diag = {
   },
   slabAt: x => +(slabY(x)*12).toFixed(3),
   root, camera, renderer, scene,
+  lvpJoints: () => LVP_JOINTS,
   setView: (px,py,pz, tx,ty,tz) => { camera.position.set(px,py,pz); camera.lookAt(tx,ty,tz); camera.updateProjectionMatrix(); renderer.render(scene, camera); },
   project: (x,y,z) => { const v = new THREE.Vector3(x,y,z).project(camera); return [ +v.x.toFixed(4), +v.y.toFixed(4) ]; },
   slabPlanes: () => {
