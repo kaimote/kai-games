@@ -374,8 +374,11 @@ for (const sx of PAIR_X){
 // cut back 2.5" here (CUT_BACK_LOW) to make room. Single member, not a pair.
 {
   const gLow = stageGroup(3);
-  const beamH = J_H - slabY(X_LOW + CUT_BACK_LOW + J_W/2);
-  const bx = X_LOW + CUT_BACK_LOW + J_W/2;         // 1" setback + half a joist thickness
+  // The 2.5" cut-back ALREADY contains the 1" setback + 1.5" joist thickness, so the
+  // joist FACE sits 1" from the edge: centre = edge + 1" + half a joist width.
+  // (Previous version added CUT_BACK_LOW and J_W/2, double counting -> a 2.5" setback.)
+  const bx = X_LOW + 1.0/12 + J_W/2;               // 1" setback to the joist face
+  const beamH = J_H - slabY(bx);
   const g = new THREE.BoxGeometry(J_W, beamH, D);  // 10 ft, centred z=0 -> within the space
   const m = new THREE.Mesh(g, MAT.joist);
   m.position.set(bx, slabY(bx) + beamH/2, 0);      // bottom edge on the slab
