@@ -255,27 +255,43 @@ for (const z of joistZ){
   // joist fits at each short end.
   const jLen = W - CUT_BACK - CUT_BACK_LOW;
   const midX = (CUT_BACK_LOW - CUT_BACK) / 2;
-  const g = new THREE.BoxGeometry(jLen, J_H, J_W, segs, 1, 1);
-  const pos = g.attributes.position;
-  const eps = 1e-6;
-  for (let v=0; v<pos.count; v++){
-    // Put the bottom face on y=0 and the top face on y=J_H.
-    const isBottom = pos.getY(v) < eps;
-    if (isBottom) pos.setY(v, 0);
-    else pos.setY(v, J_H);
-    if (isBottom){
-      const xAbs = pos.getX(v) + midX;      // local -> absolute slab x
-      pos.setY(v, -slabY(xAbs));            // bottom follows the slab surface
-    }
+  // Build the wedge EXPLICITLY. Bending a centred BoxGeometry left the depth GROWING
+  // toward the blue end (measured 13.72 / 12.50 / 11.29 in) because the bottom was driven
+  // below the top plane instead of the top being held level ABOVE the slab. Correct form:
+  //   bottom = slabY(x)      bears on the sloped slab
+  //   top    = slabY(x) + J_H  constant depth => a flat, level deck plane for the subfloor
+  //   depth  = J_H everywhere  one 2x12, tapered along its bottom only
+  const x0 = -W/2 + CUT_BACK_LOW, x1 = W/2 - CUT_BACK;
+  const verts = [], idx = [], uvs = [];
+  const zA = -J_W/2, zB = J_W/2;
+  for (let i=0;i<=segs;i++){
+    const x  = x0 + (x1 - x0) * (i/segs);
+    const yb = slabY(x);          // underside bears on the slab
+    const yt = yb + J_H;          // constant depth -> level top plane
+    verts.push(x, yb, zA,  x, yb, zB,  x, yt, zA,  x, yt, zB);
+    uvs.push(i/segs, 0,  i/segs, 1,  i/segs, 0,  i/segs, 1);
   }
+  for (let i=0;i<segs;i++){
+    const a = i*4, b = (i+1)*4;
+    idx.push(a,   b,   a+1,   a+1, b,   b+1);      // underside
+    idx.push(a+2, a+3, b+2,   a+3, b+3, b+2);      // top face
+    idx.push(a,   a+2, b,     b,   a+2, b+2);      // -z side (tapered silhouette)
+    idx.push(a+1, b+1, a+3,   b+1, b+3, a+3);      // +z side
+  }
+  idx.push(0, 1, 2,  1, 3, 2);                     // end caps
+  const eL = segs*4;
+  idx.push(eL, eL+2, eL+1,  eL+1, eL+2, eL+3);
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, MAT.joist);
-  m.position.set(midX, 0, z);       // NO vertical offset: the bottom face IS the datum
+  m.position.set(0, 0, z);
   addTo(gJoist, m);
-  // record the true depths for the readout / labels
   const xA = -W/2 + CUT_BACK_LOW, xB = W/2 - CUT_BACK;
-  // depth at each end = joist top (J_H) minus the slab height there
-  JOIST_DEPTH.push([J_H - slabY(xA), J_H - slabY(xB)]);
+  JOIST_DEPTH.push([J_H, J_H]);                    // constant by construction
 
   // stage 2: A34 corner ties at every joist/sleeper crossing (per Sasha's photo).
   // A Simpson A34 is a 90-degree L bracket: the HORIZONTAL leg face-nailes to the
@@ -580,7 +596,9 @@ window.__diag = {
     return out;
   },
   slabAt: x => +(slabY(x)*12).toFixed(3),
-  root,
+  root, camera, renderer, scene,
+  setView: (px,py,pz, tx,ty,tz) => { camera.position.set(px,py,pz); camera.lookAt(tx,ty,tz); camera.updateProjectionMatrix(); renderer.render(scene, camera); },
+  project: (x,y,z) => { const v = new THREE.Vector3(x,y,z).project(camera); return [ +v.x.toFixed(4), +v.y.toFixed(4) ]; },
   slabPlanes: () => {
     const out = [];
     root.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry') {
