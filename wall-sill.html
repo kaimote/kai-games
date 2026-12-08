@@ -19,6 +19,10 @@
   #stage { position:relative; flex:1 1 auto; min-height:45dvh; background:#0d0f14;
            touch-action:none; overscroll-behavior:none; }
   #stage canvas { display:block; width:100%; height:100%; touch-action:none; }
+  .dims { position:absolute; right:10px; top:10px; font:inherit; font-size:11px;
+          background:rgba(13,15,20,.85); color:var(--ink); border:1px solid var(--line);
+          border-radius:6px; padding:7px 10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .dims[aria-pressed="true"] { border-color:var(--steel); color:#cfe6f7; }
   .hud { position:absolute; left:10px; top:10px; font-size:11px; color:var(--dim);
          background:rgba(13,15,20,.78); padding:7px 9px; border:1px solid var(--line);
          border-radius:6px; max-width:62%; pointer-events:none; }
@@ -78,6 +82,7 @@
   <div id="stage">
     <canvas id="c"></canvas>
     <div class="hud" id="hud">one finger = orbit · two fingers = pinch to zoom · arrow keys step the build</div>
+    <button class="dims" id="dimsBtn" aria-pressed="false">dimensions: off</button>
   </div>
 
   <div class="tabs">
@@ -498,6 +503,72 @@ addEventListener('keydown', e => {
   if (e.key === 'Home') { setStep(0); e.preventDefault(); }
   if (e.key === 'End')  { setStep(STEPS.length - 1); e.preventDefault(); }
 });
+
+// ---- dimensions overlay (toggle) ------------------------------------------
+// Draws real-world size callouts as sprites so they stay readable at any zoom:
+// space envelope, joist spacing, sleeper spacing, member sizes, slab rise.
+const dimGroup = new THREE.Group();
+root.add(dimGroup);
+dimGroup.visible = false;
+
+function makeLabel(text, colour){
+  const cv = document.createElement('canvas');
+  const ctx = cv.getContext('2d');
+  const fs = 56;
+  ctx.font = `600 ${fs}px ui-monospace, Menlo, monospace`;
+  const w = Math.ceil(ctx.measureText(text).width) + 28;
+  cv.width = w; cv.height = fs + 22;
+  const c2 = cv.getContext('2d');
+  c2.fillStyle = 'rgba(10,12,17,0.86)';
+  c2.fillRect(0, 0, cv.width, cv.height);
+  c2.strokeStyle = colour; c2.lineWidth = 3;
+  c2.strokeRect(1.5, 1.5, cv.width - 3, cv.height - 3);
+  c2.font = `600 ${fs}px ui-monospace, Menlo, monospace`;
+  c2.fillStyle = colour;
+  c2.textBaseline = 'middle';
+  c2.fillText(text, 14, cv.height / 2);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.minFilter = THREE.LinearFilter;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, depthTest:false, transparent:true }));
+  spr.scale.set(cv.width / 165, cv.height / 165, 1);   // larger, readable without zoom
+  spr.renderOrder = 999;
+  return spr;
+}
+
+function addDim(text, pos, colour){
+  const spr = makeLabel(text, colour);
+  spr.position.set(pos[0], pos[1], pos[2]);
+  dimGroup.add(spr);
+  return spr;
+}
+
+const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
+{
+  // space envelope
+  addDim('16 ft 0 in', [0, J_H + 1.4, -D/2 - 0.6], C_SPACE);
+  addDim('10 ft 0 in', [-W/2 - 0.9, J_H + 0.6, 0], C_SPACE);
+  addDim('wall 9 ft tall', [WALL_X, 2*J_H + WALL_H*0.06 + 0.9, 0], C_SPACE);
+  // members
+  addDim('2x12 joist 11.25 in', [0, J_H + 0.5, joistZ[0]], C_MEM);
+  addDim('14.75 in o.c.', [0, J_H + 0.28, (joistZ[2] + joistZ[3]) / 2], C_MEM);
+  addDim('2x6 sleeper 1.5 in', [sleepX[1], SL_H + 0.42, 0], C_MEM);
+  addDim('42.1 in o.c.', [(sleepX[1] + sleepX[2]) / 2, SL_H + 0.66, 1.6], C_MEM);
+  addDim('A34 at 45 crossings', [sleepX[2], SL_H + 0.9, joistZ[3]], C_MEM);
+  // slab
+  addDim('slab 6 in at this end', [-W/2 + 0.4, 0.30, D/2 + 0.5], C_SLAB);
+  addDim('slab 8.5 in at this end', [W/2 - 0.4, 0.30 + SLOPE, D/2 + 0.5], C_SLAB);
+  addDim('2.5 in rise over 16 ft', [0, 0.18 + SLOPE/2, -D/2 - 0.3], C_SLAB);
+}
+
+const dimsBtn = document.getElementById('dimsBtn');
+function setDims(on){
+  dimGroup.visible = on;
+  dimsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  dimsBtn.textContent = 'dimensions: ' + (on ? 'on' : 'off');
+  renderer.render(scene, camera);
+}
+dimsBtn.addEventListener('click', () => setDims(!dimGroup.visible));
+dimsBtn.addEventListener('touchstart', e => { e.preventDefault(); setDims(!dimGroup.visible); }, {passive:false});
 
 function loop(){
   requestAnimationFrame(loop);
