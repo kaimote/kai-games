@@ -511,8 +511,15 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
     // (0) PERIMETER short edges (z = -D/2 and +D/2): one CONTINUOUS 6" grid the
     //     whole 16 ft, 3/8" inside the edge. Where the grid passes a strip
     //     boundary the screw lands 3/8" from the T&G joint - the same rule.
+    // Even-distribution helper: n = round(len/6")+1 fasteners spread EQUALLY
+    // across [xa, xb] - no left-anchored remainder (Sasha 23:23 PST).
+    function rowEven(ze, xa, xb){
+      const lenIn = (xb - xa) * 12;
+      const n = Math.max(2, Math.round(lenIn / 6) + 1);
+      for (let i = 0; i < n; i++) addFast(xa + (xb - xa) * i / (n - 1), ze);
+    }
     for (const ze of [-D/2 + GAP/2 + INSET, D/2 - GAP/2 - INSET]){
-      for (let x = -W/2 + INSET; x <= W/2 - INSET + 1e-9; x += 0.5) addFast(x, ze);
+      rowEven(ze, -W/2 + INSET, W/2 - INSET);
     }
     for (const pn of DECK_PANELS){
       const x0 = pn.x0, x1 = pn.x1, z0 = pn.z0, z1 = pn.z1;
@@ -521,8 +528,7 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
       //     6" o.c. along x, 3/8" inside the edge, ~3" clear of the corners.
       for (const ze of [z0 + INSET, z1 - INSET]){
         if (ze < -D/2 + 0.1 || ze > D/2 - 0.1) continue;   // perimeter: done in (0)
-        const lo = INSET * 12 + 3, hi = wIn - (INSET * 12 + 3);
-        for (let off = lo; off <= hi; off += 6) addFast(x0 + off / 12, ze);
+        rowEven(ze, x0 + INSET, x1 - INSET);
       }
       // (2) LONG edges (the T&G / butt sides at x0 and x1): at every joist
       //     crossing = 14.8125" o.c., held 3/8" inside the edge.
