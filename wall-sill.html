@@ -130,7 +130,7 @@ const joistDepth = x => DEP_BLUE + ((x + 8) / 16) * (DEP_RED - DEP_BLUE);  // 0 
 const frameYish = x => slabY(x) + joistDepth(x);
 const SL_H = 0.125;               // 2x6 sleeper FLAT: 1.5" tall = 0.125 ft
 const J_H  = 0.9375;             // 2x12 joist: 11.25" -> 0.9375 ft
-const J_W  = 0.1146;             // 1.5" actual width... use 1.5" = 0.125; keep visual 0.115
+const J_W  = 0.125;              // TRUE 1.5" (2x material actual thickness)
 const OSB  = 0.06;               // 23/32 ~ 0.72" -> use 0.06 ft visual
 const WALL_H = 9;
 
@@ -229,13 +229,18 @@ const NJ = 9;
 const joistZ = [];
 const JOIST_DEPTH = [];   // joist depth at each end, feet
 const SLABH = [];         // slab height under each end, feet
-// Outer joists ~1" setback from the long edges (centre lines at +/-59"), the rest spread
-// at equal 14.75" o.c. across the remaining span. (Sasha, 2026-12-07 15:21 PST.)
+// Outer joists 1" back from the long edges, measured to the joist FACE (Sasha's
+// arithmetic, 2026-12-07 22:19 PST):
+//   120 - 2x1" (face setbacks) - 9x1.5" (joists) = 104.5" for 8 gaps
+//   104.5 / 8 = 13.0625" clear gap  ->  o.c. = 13.0625 + 1.5 = 14.5625"
+// Outermost centre lines at +/- (60 - 1 - 0.75) = +/-58.25".
 {
-  const D_in = D * 12;            // 120"
-  const setback = 1.0;            // 1" from each edge to the outer centre line
-  const oc = (D_in - 2*setback) / (NJ - 1);   // 14.75" o.c.
-  for (let i=0;i<NJ;i++) joistZ.push((-D_in/2 + setback + i*oc) / 12);  // feet
+  const D_in = D * 12;                              // 120"
+  const faceSetback = 1.0;                          // 1" from edge to the joist FACE
+  const halfT = J_W * 12 / 2;                       // 0.75"
+  const outerCenter = D_in/2 - faceSetback - halfT; // 58.25"
+  const oc = (2 * outerCenter) / (NJ - 1);          // 14.5625" o.c.
+  for (let i=0;i<NJ;i++) joistZ.push((-outerCenter + i*oc) / 12);  // feet
 }
 
 const gTie = stageGroup(2);
@@ -366,11 +371,9 @@ for (const z of joistZ){
 // ---- stage 4: OSB deck, PANEL BY PANEL --------------------------------------
 // Sasha 2026-12-07 21:26 PST: he needs to see each 4x8 sheet, its size and the seam
 // lines, so he understands how to cut them. Layout decision (and why):
-//   - Joists sit at 14.75" o.c. Panel long edges MUST land on joists, so panel widths
-//     are multiples of 14.75". A 48" sheet width is NOT a multiple (48/14.75 = 3.25),
-//     so full-width 4x8 placement would leave long seams hanging in mid-air between
-//     joists. Instead: rip each 4x8 sheet to 29.5" (2 x 14.75") -> every long seam
-//     lands on every OTHER joist.
+//   - Joists sit at 14.5625" o.c. (Sasha's arithmetic: 1" FACE setbacks, true
+//     1.5" joists). The deck layout is driven by SHEET geometry: 96" across the
+//     joists + a 24" ripped filler = the 120" width.
 //   - Rows: 4 rows of 29.5" across the 10-ft width, plus two 1"-wide edge strips
 //     (slab-edge to first/last joist). Each 16-ft row = two 8-ft pieces from two sheets,
 //     butt joints STAGGERED so no cross seam lines up in adjacent rows.
@@ -468,10 +471,10 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
         makePanel('S' + n, x0, x1, z0, z1, '96 across the joists x 48 - T&G on the 96 in edge');
       }
     } else {
-      // 24" filler: cut from offcuts, and its end joints are OFFSET half a sheet
-      // (24") from the T&G lines above, so no joint runs continuously through the
-      // deck. Pieces: 24" / 48" / 48" / 48" / 24" = 192".
-      const cuts = [-W/2, -6.0, -2.0, 2.0, 6.0, W/2];
+      // 24" filler: THREE pieces 72 / 48 / 72 from the offcut strips. End joints
+      // at x = -2 and +2 ft, each exactly halfway between two T&G lines above
+      // (-4, 0, +4) - a clean stagger; every piece fits a 96" offcut.
+      const cuts = [-W/2, -2.0, 2.0, W/2];
       for (let i = 0; i < cuts.length - 1; i++){
         const x0 = cuts[i] + GAP/2, x1 = cuts[i+1] - GAP/2;
         n++;
@@ -508,9 +511,9 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
       m.position.set(0, frameYish(0) + OSB + 0.012, 3.0);
       addTo(gDeck, m);
     }
-    // (b) the filler's own end joints: constant-x seams at x = -6, -2, +2, +6,
+    // (b) the filler's own end joints: constant-x seams at x = -2 and +2,
     //     running along z inside the filler band (z from 3 to 5)
-    for (const xj of [-6.0, -2.0, 2.0, 6.0]){
+    for (const xj of [-2.0, 2.0]){
       const g = new THREE.BoxGeometry(0.05, 0.02, 1.98);
       const m = new THREE.Mesh(g, buttMat);
       m.position.set(xj, frameYish(xj) + OSB + 0.012, 4.0);
@@ -755,7 +758,7 @@ const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
   addDim('wall 9 ft tall', [WALL_X, 2*J_H + WALL_H*0.06 + 0.9, 0], C_SPACE);
   // members
   addDim('2x12 joists, bottoms cut to the slab', [0, J_H + 0.5, joistZ[0]], C_MEM);
-  addDim('14.75 in o.c.', [0, J_H + 0.28, (joistZ[2] + joistZ[3]) / 2], C_MEM);
+  addDim('14.5625 in o.c. (14 9/16), 1 in face setback', [0, J_H + 0.28, (joistZ[2] + joistZ[3]) / 2], C_MEM);
   addDim('2x6 sleeper 1.5 in', [sleepX[1], SL_H + 0.42, 0], C_MEM);
   addDim('42.1 in o.c.', [(sleepX[1] + sleepX[2]) / 2, SL_H + 0.66, 1.6], C_MEM);
   addDim('A34 at 45 crossings', [sleepX[2], SL_H + 0.9, joistZ[3]], C_MEM);
