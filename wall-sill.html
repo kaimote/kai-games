@@ -110,7 +110,10 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
 
 // ---- dimensions in feet ----
 const W = 16, D = 10;            // space: 16 ft (joist run) x 10 ft (width)
-const SLOPE = 0.2083;            // 8.5" - 6" = 2.5" over 16 ft
+const SLOPE = 0.2083;            // 8.5" - 6" = 2.5" of RISE over 16 ft
+// The slab RISES toward +x: LOW (blue, 6") at x=-8, HIGH (red, 8.5") at x=+8.
+// One definition, used by the slab plane, the joist taper and the colour ramp.
+const slabY = x => ((x + 8) / 16) * SLOPE;
 const SL_H = 0.125;               // 2x6 sleeper FLAT: 1.5" tall = 0.125 ft
 const J_H  = 0.9375;             // 2x12 joist: 11.25" -> 0.9375 ft
 const J_W  = 0.1146;             // 1.5" actual width... use 1.5" = 0.125; keep visual 0.115
@@ -166,8 +169,7 @@ const gSlab = stageGroup(0);
   const hi = new THREE.Color(0xe0552a);   // 8.5" (high)
   const tmp = new THREE.Color();
   for (let i=0;i<p.count;i++){
-    const y = -((p.getX(i)+8)/16)*SLOPE;
-    p.setY(i, y);
+    p.setY(i, slabY(p.getX(i)));
     const t = ((p.getX(i)+8)/16);          // 0 at low end, 1 at high end
     tmp.copy(lo).lerp(hi, t);
     col[i*3] = tmp.r; col[i*3+1] = tmp.g; col[i*3+2] = tmp.b;
@@ -177,8 +179,6 @@ const gSlab = stageGroup(0);
   const m = new THREE.Mesh(g, MAT.slab); m.position.y = -0.02; addTo(gSlab, m);
 }
 
-// slab height at a given x (feet, 0 at x=-8)
-const slabY = x => -((x + 8) / 16) * SLOPE;
 
 
 
@@ -193,8 +193,7 @@ const slabY = x => -((x + 8) / 16) * SLOPE;
   const hi = new THREE.Color(0xe0552a);   // 8.5" (high)
   const tmp = new THREE.Color();
   for (let i=0;i<p.count;i++){
-    const y = -((p.getX(i)+8)/16)*SLOPE;
-    p.setY(i, y);
+    p.setY(i, slabY(p.getX(i)));
     const t = ((p.getX(i)+8)/16);          // 0 at low end, 1 at high end
     tmp.copy(lo).lerp(hi, t);
     col[i*3] = tmp.r; col[i*3+1] = tmp.g; col[i*3+2] = tmp.b;
@@ -262,8 +261,7 @@ for (const z of joistZ){
   for (let v=0; v<pos.count; v++){
     if (pos.getY(v) < 0){
       const xAbs = pos.getX(v) + midX;             // local -> absolute slab x
-      const drop = ((xAbs + 8)/16) * SLOPE;
-      pos.setY(v, pos.getY(v) - drop);
+      pos.setY(v, pos.getY(v) - slabY(xAbs));   // bottom follows the rising slab
     }
   }
   g.computeVertexNormals();
@@ -348,7 +346,7 @@ const WALL_X = W/2 - 0.5;   // HIGH end of the slope (8.5" side)
 // joist tops (y = J_H); the longitudinal joists are cut back 3" (CUT_BACK) to make room.
 const BEAM_H = J_H - slabY(X_HIGH - J_W);        // slab-to-joist-top height at that end
 // two members of the pair, side by side in x, outer face flush with the edge:
-const PAIR_X = [X_HIGH - J_W/2, X_HIGH - J_W*1.5];
+const PAIR_X = [X_HIGH - 1.0/12 - J_W/2, X_HIGH - 1.0/12 - J_W*1.5];  // 1" setback, matching the low end
 for (const sx of PAIR_X){
   const g = new THREE.BoxGeometry(J_W, BEAM_H, D);   // 10 ft long, centred z=0 -> -5..+5
   const m = new THREE.Mesh(g, MAT.joist);
