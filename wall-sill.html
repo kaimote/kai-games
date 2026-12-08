@@ -433,32 +433,40 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
   //   - 6 full sheets + 4 half-sheet edge strips = 8 sheets, no waste beyond the
   //     6"+6" strips which come off the last sheet of each row.
   // ---------------------------------------------------------------------------
-  // 10-ft width = 120". 48" + 48" + 24" fits exactly: two full rows plus one
-  // half-width row. No ripping needed for the width at all - the 24" row is a
-  // sheet cut in half lengthwise, and its offcut is the same width as another row.
-  // Row z-starts (feet) and heights:
-  const ROWS = [
-    { z0: -5.0, h: 4.0, seam: -2.0 },   // 48" row
-    { z0: -1.0, h: 4.0, seam:  2.0 },   // 48" row, butt joint staggered
-    { z0:  3.0, h: 2.0, seam: -2.0 },   // 24" row (sheet cut in half lengthwise)
+  // SHEETS ARE 96 x 48. The T&G runs along the 96" LONG edge, so the long edge goes
+  // ACROSS the joists: 96" in z, 48" in x. (Sasha 21:47 PST.)
+  //   z: 120" = 48" + 48" + 24"  -> three bands; the 96" T&G edges run along z and
+  //      the bands' long edges interlock with each other.
+  //   x: 192" = two 96" sheets end to end, butt joint STAGGERED per band.
+  // No panel is ever longer than 96".
+  const BANDS = [
+    { z0: -5.0, h: 4.0 },   // 48" band
+    { z0: -1.0, h: 4.0 },   // 48" band
+    { z0:  3.0, h: 2.0 },   // 24" band (ripped from the offcut)
   ];
+  // Two 96" sheets end to end fill the 16-ft run EXACTLY (192" = 16 ft), so the
+  // butt joint is necessarily at x = 0. Staggering in x is impossible with only two
+  // sheets per band; what IS staggered is the band boundary in z (48/48/24), so no
+  // cross joint runs diagonally through adjacent panels.
+  const BAND_SEAM = [0.0, 0.0, 0.0];
 
   let n = 0;
-  for (const row of ROWS){
-    const z0 = row.z0 + GAP/2, z1 = row.z0 + row.h - GAP/2;
-    const sx = row.seam;
-    n++; makePanel('A' + n, -W/2 + GAP/2, sx - GAP/2, z0, z1, '96 x 48 sheet, TONGUE on the 96 in edge');
-    n++; makePanel('A' + n, sx + GAP/2,  W/2 - GAP/2, z0, z1, '96 x 48 sheet, TONGUE on the 96 in edge');
+  for (let b = 0; b < BANDS.length; b++){
+    const band = BANDS[b];
+    const z0 = band.z0 + GAP/2, z1 = band.z0 + band.h - GAP/2;
+    const sx = BAND_SEAM[b];
+    n++; makePanel('B' + (b*2+1), -W/2 + GAP/2, sx - GAP/2, z0, z1,
+                   '96 (across joists) x 48 sheet - TONGUE on the 96 in edge');
+    n++; makePanel('B' + (b*2+2), sx + GAP/2, W/2 - GAP/2, z0, z1,
+                   '96 (across joists) x 48 sheet - TONGUE on the 96 in edge');
   }
-  // the 24" row is a ripped sheet; its 24" offcut becomes a 24" strip along the
-  // far edge only if needed - here 48+48+24 = 120 exactly, so no extra strip.
 
   // T&G joint markers: the tongue-and-groove runs along the 96" LONG edge, so the
   // joint lines are the ROW boundaries. Drawn as thin steel-blue strips so the T&G
   // connection reads as distinct from the screw lines.
   {
     const tg = new THREE.MeshStandardMaterial({ color: 0x9fc4e0, roughness: .4, metalness: .3 });
-    for (const zj of [-1.0, 3.0]){
+    for (const zj of [-1.0, 3.0]){   // band boundaries: the T&G joints
       const g = new THREE.BoxGeometry(W - 0.02, 0.02, 0.05);
       const m = new THREE.Mesh(g, tg);
       m.position.set(0, frameYish(0) + OSB + 0.012, zj);
@@ -467,8 +475,8 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
     // screws go in the FIELD of each panel at the joists it crosses - never along a
     // T&G joint, and never doubling up on one edge.
     const screw = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 1 });
-    for (const row of ROWS){
-      const zc = row.z0 + row.h / 2;
+    for (const band of BANDS){
+      const zc = band.z0 + band.h / 2;
       for (const z of joistZ){
         const g = new THREE.CylinderGeometry(0.02, 0.02, 0.03, 8);
         const m = new THREE.Mesh(g, screw);
@@ -565,12 +573,12 @@ const STEPS = [
       'High-end pair tied together (A34 angle plates); the low-end joist is a single member',
       'Blue = sill line · tan = cross joists'] },
  {t:'Stage 4 — 23/32 T&G subfloor', tag:'deck', cls:'',
-  p:'CUT LIST: 8 sheets of 23/32 T&G OSB (96 x 48). Lay them ALONG the joists: 3 rows of 48\" width across the 10-ft, each row two 96\" pieces end to end with the butt joint STAGGERED. The TONGUE-AND-GROOVE runs along the 96\" LONG edge, so those long edges TONGUE into each other along the row seams - blue lines show the T&G joints. SCREWS go through the FIELD of each panel at the joists it crosses (dark dots), never along a T&G joint. Two 6\" edge strips off the offcuts finish the width. Glue every T&G seam and the perimeter; 2\" bugles in the field.',
-  ul:['Sheets are 96 x 48 - nothing is longer than 8 feet',
-      'Long edges = T&G, so they interlock; they are not screwed down twice',
-      'Screws in the field at joist crossings only',
-      'Staggered butt joints: no cross seam lines up in adjacent rows',
-      'Glue is what stops the taper telegraphing through the LVP later'] },
+  p:'SHEETS ARE 96 x 48 AND THE T&G IS ON THE 96\" LONG EDGE, SO THE LONG EDGE GOES ACROSS THE JOISTS: 96\" in the 10-ft direction, 48\" along them. Three bands fill the 120\" width - 48 + 48 + 24, the 24\" band ripped from the offcut - and each band is TWO sheets end to end (192\" = two 8-ft sheets) with the butt joint STAGGERED. The blue lines are the T&G joints where one band\'s tongue enters the next; SCREWS (dark dots) go in the FIELD of each panel at the joists it crosses, never along a T&G edge. 5 sheets, one half-sheet of waste.',
+  ul:['96\" across the joists = the T&G long edge, so it interlocks with the next band',
+      '48 + 48 + 24 = 120" exactly - no ripping needed for width beyond the one 24" band',
+      'Two sheets per band, butt joints staggered so no cross seam lines up',
+      'Screws in the field at joist crossings only - not on a T&G joint',
+      'Glue every T&G seam and the perimeter; 2" bugles in the field'] },
  {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
   p:'Frame the 10 × 9 partition on the sill and drywall it (over the reserved opening too). Then float the click LVP — no adhesive, and no self-leveler unless the straightedge says so.',
   ul:['¼" expansion gap all round, including against the new wall',
