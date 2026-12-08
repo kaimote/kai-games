@@ -496,17 +496,47 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
       addTo(gDeck, m);
     }
 
-    // screws in the FIELD: at every joist a panel crosses, at that panel's centre-x,
-    // never on a T&G or butt line.
-    const screw = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 1 });
+    // ---- FASTENERS (Sasha 23:12 PST) --------------------------------------
+    // Rules he gave: 6" o.c. along the SHORT (48") edges; 12" o.c. in the field;
+    // along the LONG (T&G / butt) edges relax 12" to the 14.8125" joist spacing.
+    // Every fastener sits 3/8" back from the panel edge it serves.
+    const INSET = 0.375 / 12;                 // 3/8" in feet
+    const screw = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 1 });
+    const fastGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.05, 8);
+    function addFast(x, z){
+      const m = new THREE.Mesh(fastGeo, screw);
+      m.position.set(x, frameYish(x) + OSB + 0.02, z);
+      addTo(gDeck, m);
+    }
+    // (0) PERIMETER short edges (z = -D/2 and +D/2): one CONTINUOUS 6" grid the
+    //     whole 16 ft, 3/8" inside the edge. Where the grid passes a strip
+    //     boundary the screw lands 3/8" from the T&G joint - the same rule.
+    for (const ze of [-D/2 + GAP/2 + INSET, D/2 - GAP/2 - INSET]){
+      for (let x = -W/2 + INSET; x <= W/2 - INSET + 1e-9; x += 0.5) addFast(x, ze);
+    }
     for (const pn of DECK_PANELS){
+      const x0 = pn.x0, x1 = pn.x1, z0 = pn.z0, z1 = pn.z1;
+      const wIn = (x1 - x0) * 12;             // panel width along x, inches (~48)
+      // (1) SHORT edges that are BUTT SEAMS (not the perimeter, which (0) covers):
+      //     6" o.c. along x, 3/8" inside the edge, ~3" clear of the corners.
+      for (const ze of [z0 + INSET, z1 - INSET]){
+        if (ze < -D/2 + 0.1 || ze > D/2 - 0.1) continue;   // perimeter: done in (0)
+        const lo = INSET * 12 + 3, hi = wIn - (INSET * 12 + 3);
+        for (let off = lo; off <= hi; off += 6) addFast(x0 + off / 12, ze);
+      }
+      // (2) LONG edges (the T&G / butt sides at x0 and x1): at every joist
+      //     crossing = 14.8125" o.c., held 3/8" inside the edge.
+      for (const xe of [x0 + INSET, x1 - INSET]){
+        for (const z of joistZ){
+          if (z > z0 + INSET && z < z1 - INSET) addFast(xe, z);
+        }
+      }
+      // (3) FIELD: on each joist the panel crosses, 12" o.c. along x, kept
+      //     clear of the long-edge rows and the panel ends.
       for (const z of joistZ){
-        if (z < pn.z0 + 0.12 || z > pn.z1 - 0.12) continue;
-        const xc = (pn.x0 + pn.x1) / 2;
-        const g = new THREE.CylinderGeometry(0.025, 0.025, 0.04, 10);
-        const m = new THREE.Mesh(g, screw);
-        m.position.set(xc, frameYish(xc) + OSB + 0.025, z);
-        addTo(gDeck, m);
+        if (z < z0 + 0.3 || z > z1 - 0.3) continue;
+        const lo = 9, hi = wIn - 2.5;         // 12" grid; last screw <=2.5" from the
+        for (let off = lo; off <= hi; off += 12) addFast(x0 + off / 12, z);   // long-edge row
       }
     }
   }
