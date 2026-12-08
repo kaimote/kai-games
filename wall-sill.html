@@ -238,6 +238,7 @@ for (const x of sleepX){
 const gJoist = stageGroup(1);
 const NJ = 9;
 const joistZ = [];
+const JOIST_DEPTH = [];   // per-joist [slabY@xA, top@xA, slabY@xB, top@xB] in feet
 // Outer joists ~1" setback from the long edges (centre lines at +/-59"), the rest spread
 // at equal 14.75" o.c. across the remaining span. (Sasha, 2026-12-07 15:21 PST.)
 {
@@ -259,25 +260,39 @@ const X_SHORT = -W/2;             // -8 ft, blue end, slab at its HIGHEST -> sho
 const X_HIGH = X_TALL, X_LOW = X_SHORT;   // keep existing references working
 
 for (const z of joistZ){
-  // joist body: box along x from -W/2 to (W/2 - CUT_BACK), top level at J_H, bottom
-  // tapered to follow the slab. Taper uses absolute slab coordinates so it still matches.
-  const segs = 16;
+  // LONGITUDINAL JOIST — a wedge, not a floating box.
+  // Requirement (Sasha, 2026-12-07 16:29 PST): the BOTTOM is tapered to sit flat on the
+  // sloped slab, and the TOP stays level and flush so the subfloor lands on a plane.
+  // Previous bug: BoxGeometry is centred on its own origin, so moving only the y<0 face
+  // by -slabY(x) left the whole member floating 0..2.5" ABOVE the slab — 22% of the joist
+  // depth, invisible, i.e. "lost the tapering". Fix: build the box with its bottom on the
+  // datum (shift every vertex +J_H/2), then lower ONLY the bottom face by slabY(x).
+  const segs = 48;                 // fine segmentation so the wedge bottom is smooth
   // spans [-W/2 + CUT_BACK_LOW, +W/2 - CUT_BACK]: cut back at BOTH ends so a cross
   // joist fits at each short end.
   const jLen = W - CUT_BACK - CUT_BACK_LOW;
   const midX = (CUT_BACK_LOW - CUT_BACK) / 2;
   const g = new THREE.BoxGeometry(jLen, J_H, J_W, segs, 1, 1);
   const pos = g.attributes.position;
+  const eps = 1e-6;
   for (let v=0; v<pos.count; v++){
-    if (pos.getY(v) < 0){
-      const xAbs = pos.getX(v) + midX;             // local -> absolute slab x
-      pos.setY(v, pos.getY(v) - slabY(xAbs));   // bottom follows the rising slab
+    // Put the bottom face on y=0 and the top face on y=J_H.
+    const isBottom = pos.getY(v) < eps;
+    if (isBottom) pos.setY(v, 0);
+    else pos.setY(v, J_H);
+    if (isBottom){
+      const xAbs = pos.getX(v) + midX;      // local -> absolute slab x
+      pos.setY(v, -slabY(xAbs));            // bottom follows the slab surface
     }
   }
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, MAT.joist);
-  m.position.set(midX, J_H/2, z);
+  m.position.set(midX, 0, z);       // NO vertical offset: the bottom face IS the datum
   addTo(gJoist, m);
+  // record the true depths for the readout / labels
+  const xA = -W/2 + CUT_BACK_LOW, xB = W/2 - CUT_BACK;
+  // depth at each end = joist top (J_H) minus the slab height there
+  JOIST_DEPTH.push([J_H - slabY(xA), J_H - slabY(xB)]);
 
   // stage 2: A34 corner ties at every joist/sleeper crossing (per Sasha's photo).
   // A Simpson A34 is a 90-degree L bracket: the HORIZONTAL leg face-nailes to the
@@ -561,9 +576,28 @@ const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
   addDim('A34 at 45 crossings', [sleepX[2], SL_H + 0.9, joistZ[3]], C_MEM);
   // slab
   addDim('slab HIGH here - short joists', [-W/2 + 1.2, 0.30, D/2 + 0.5], C_SLAB);
+  addDim('joist depth here: ' + ((JOIST_DEPTH[0] ? JOIST_DEPTH[0][0]*12 : 0).toFixed(2)) + ' in',
+         [-W/2 + 1.8, J_H + 0.6, joistZ[Math.floor(joistZ.length/2)]], C_MEM);
+  addDim('joist depth here: ' + ((JOIST_DEPTH[0] ? JOIST_DEPTH[0][1]*12 : 0).toFixed(2)) + ' in',
+         [W/2 - 1.8, J_H + 0.6, joistZ[Math.floor(joistZ.length/2)]], C_MEM);
   addDim('slab LOW here - tall joists', [W/2 - 1.2, 0.30, D/2 + 0.5], C_SLAB);
   addDim('2.5 in drop over 16 ft', [0, 0.30, -D/2 - 0.3], C_SLAB);
 }
+
+// diagnostic hook: lets a headless check measure the real geometry
+window.__diag = {
+  slabY, J_H, SLOPE,
+  depths: () => JOIST_DEPTH.map(d => d.map(v => +(v*12).toFixed(3))),
+  joistBoxes: () => {
+    const out = [];
+    gJoist.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      out.push({minY:+bb.min.y.toFixed(4), maxY:+bb.max.y.toFixed(4),
+                minX:+bb.min.x.toFixed(3), maxX:+bb.max.x.toFixed(3)}); } });
+    return out;
+  },
+  slabAt: x => +(slabY(x)*12).toFixed(3)
+};
 
 const dimsBtn = document.getElementById('dimsBtn');
 function setDims(on){
