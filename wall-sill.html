@@ -433,32 +433,29 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
   //   - 6 full sheets + 4 half-sheet edge strips = 8 sheets, no waste beyond the
   //     6"+6" strips which come off the last sheet of each row.
   // ---------------------------------------------------------------------------
-  // SHEETS ARE 96 x 48. The T&G runs along the 96" LONG edge, so the long edge goes
-  // ACROSS the joists: 96" in z, 48" in x. (Sasha 21:47 PST.)
-  //   z: 120" = 48" + 48" + 24"  -> three bands; the 96" T&G edges run along z and
-  //      the bands' long edges interlock with each other.
-  //   x: 192" = two 96" sheets end to end, butt joint STAGGERED per band.
-  // No panel is ever longer than 96".
-  const BANDS = [
-    { z0: -5.0, h: 4.0 },   // 48" band
-    { z0: -1.0, h: 4.0 },   // 48" band
-    { z0:  3.0, h: 2.0 },   // 24" band (ripped from the offcut)
+  // ORIENTATION (Sasha 21:52 PST): the T&G is on the 96" LONG edge, and that long
+  // edge goes ACROSS the joists. Joists run along x, so:
+  //   96" of sheet  -> along z  (across the joists)
+  //   48" of sheet  -> along x  (with the joists)
+  // Fit: z  = 96" + 24" rip = 120".  x = 192" / 48" = exactly FOUR sheets, no cutting.
+  const Z_BANDS = [
+    { z0: -5.0, h: 8.0 },   // 96" band - full sheets
+    { z0:  3.0, h: 2.0 },   // 24" band - ripped from the offcut
   ];
-  // Two 96" sheets end to end fill the 16-ft run EXACTLY (192" = 16 ft), so the
-  // butt joint is necessarily at x = 0. Staggering in x is impossible with only two
-  // sheets per band; what IS staggered is the band boundary in z (48/48/24), so no
-  // cross joint runs diagonally through adjacent panels.
-  const BAND_SEAM = [0.0, 0.0, 0.0];
+  const SHEET_X = 4.0;      // 48" of a sheet, along x
+  const N_X = 4;            // 4 x 48" = 192" = the full 16-ft run
 
   let n = 0;
-  for (let b = 0; b < BANDS.length; b++){
-    const band = BANDS[b];
+  for (const band of Z_BANDS){
     const z0 = band.z0 + GAP/2, z1 = band.z0 + band.h - GAP/2;
-    const sx = BAND_SEAM[b];
-    n++; makePanel('B' + (b*2+1), -W/2 + GAP/2, sx - GAP/2, z0, z1,
-                   '96 (across joists) x 48 sheet - TONGUE on the 96 in edge');
-    n++; makePanel('B' + (b*2+2), sx + GAP/2, W/2 - GAP/2, z0, z1,
-                   '96 (across joists) x 48 sheet - TONGUE on the 96 in edge');
+    for (let i = 0; i < N_X; i++){
+      const x0 = -W/2 + i*SHEET_X + GAP/2;
+      const x1 = -W/2 + (i+1)*SHEET_X - GAP/2;
+      n++;
+      makePanel('S' + n, x0, x1, z0, z1,
+                band.h > 4 ? '96 across the joists x 48 sheet'
+                           : '96 x 24 ripped from the offcut');
+    }
   }
 
   // T&G joint markers: the tongue-and-groove runs along the 96" LONG edge, so the
@@ -466,7 +463,7 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
   // connection reads as distinct from the screw lines.
   {
     const tg = new THREE.MeshStandardMaterial({ color: 0x9fc4e0, roughness: .4, metalness: .3 });
-    for (const zj of [-1.0, 3.0]){   // band boundaries: the T&G joints
+    for (const zj of [3.0]){          // the one T&G joint: 96" band into the 24" band
       const g = new THREE.BoxGeometry(W - 0.02, 0.02, 0.05);
       const m = new THREE.Mesh(g, tg);
       m.position.set(0, frameYish(0) + OSB + 0.012, zj);
@@ -475,13 +472,18 @@ const DECK_PANELS = [];   // for labels: {id, x0, x1, z0, z1, cut}
     // screws go in the FIELD of each panel at the joists it crosses - never along a
     // T&G joint, and never doubling up on one edge.
     const screw = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 1 });
-    for (const band of BANDS){
-      const zc = band.z0 + band.h / 2;
+    // A screw at every joist a panel crosses, in the FIELD (offset in x from the
+    // panel edges so it never sits on a T&G or butt joint).
+    for (const band of Z_BANDS){
       for (const z of joistZ){
-        const g = new THREE.CylinderGeometry(0.02, 0.02, 0.03, 8);
-        const m = new THREE.Mesh(g, screw);
-        m.position.set(z, frameYish(z) + OSB + 0.02, zc);
-        addTo(gDeck, m);
+        if (z < band.z0 + 0.25 || z > band.z0 + band.h - 0.25) continue;
+        for (let i = 0; i < N_X; i++){
+          const xc = -W/2 + (i + 0.5) * SHEET_X;      // panel centre in x
+          const g = new THREE.CylinderGeometry(0.025, 0.025, 0.04, 10);
+          const m = new THREE.Mesh(g, screw);
+          m.position.set(xc, frameYish(xc) + OSB + 0.025, z);
+          addTo(gDeck, m);
+        }
       }
     }
   }
@@ -573,10 +575,10 @@ const STEPS = [
       'High-end pair tied together (A34 angle plates); the low-end joist is a single member',
       'Blue = sill line · tan = cross joists'] },
  {t:'Stage 4 — 23/32 T&G subfloor', tag:'deck', cls:'',
-  p:'SHEETS ARE 96 x 48 AND THE T&G IS ON THE 96\" LONG EDGE, SO THE LONG EDGE GOES ACROSS THE JOISTS: 96\" in the 10-ft direction, 48\" along them. Three bands fill the 120\" width - 48 + 48 + 24, the 24\" band ripped from the offcut - and each band is TWO sheets end to end (192\" = two 8-ft sheets) with the butt joint STAGGERED. The blue lines are the T&G joints where one band\'s tongue enters the next; SCREWS (dark dots) go in the FIELD of each panel at the joists it crosses, never along a T&G edge. 5 sheets, one half-sheet of waste.',
-  ul:['96\" across the joists = the T&G long edge, so it interlocks with the next band',
-      '48 + 48 + 24 = 120" exactly - no ripping needed for width beyond the one 24" band',
-      'Two sheets per band, butt joints staggered so no cross seam lines up',
+  p:'ORIENTATION: the T&G is on the 96\" LONG edge, so that edge goes ACROSS the joists - 96\" in the 10-ft direction, 48\" along them. Fit: z = 96\" sheet + 24\" rip = 120\"; x = 192\" / 48\" = EXACTLY FOUR sheets end to end, no cutting in that direction at all. Five sheets total: four full ones in the 96\" band, and the 24\" band ripped from a fifth sheet\'s offcut. The single blue line is the one T&G joint, where the 24\" band tongues into the 96\" band. SCREWS (dark dots) go in the FIELD at joist crossings - never along a T&G edge. The 48\" short ends butt; they land on joists only where they happen to, since 48\" is not a multiple of 14.75" o.c.',
+  ul:['96\" ACROSS the joists = the T&G long edge, interlocking with the next band',
+      '48\" along the joists; 4 x 48" = 192" = the full 16-ft run, no cutting in x',
+      '96" + 24" rip = the 10-ft width; the 24" comes off a fifth sheet',
       'Screws in the field at joist crossings only - not on a T&G joint',
       'Glue every T&G seam and the perimeter; 2" bugles in the field'] },
  {t:'Stage 5 — wall up, click LVP floating', tag:'finish', cls:'',
