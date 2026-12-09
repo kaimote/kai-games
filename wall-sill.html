@@ -116,7 +116,7 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
 // ---- dimensions in feet ----
 const W = 16, D = 10;            // space: 16 ft (joist run) x 10 ft (width)
 const SLOPE = 0.2083;            // 8.5" - 6" = 2.5" of slab rise over 16 ft
-// SASHA'S DEFINITION (opposite of what I had assumed):
+// DEFINITION:
 //   BLUE / "low end"  = slab at its HIGHEST point (x=-8) -> needs the SHORTEST joists
 //   RED  / "high end" = slab at its LOWEST point  (x=+8) -> needs the TALLEST joists
 // So the slab surface FALLS toward +x. One definition, used by the slab plane,
@@ -172,10 +172,8 @@ function applyStage(k){
 }
 
 // ---- stage 0: the sloped slab ----
-// BUG FIXED: this block existed TWICE. The second copy added its plane to `root`, which is
-// NOT a stage group, so that copy stayed visible at every stage while `gSlab` was hidden —
-// which is what the screenshot showed: a detached flat plane hovering above the framing
-// with nothing under it. One slab, in gSlab, nothing added to root.
+// The slab is added to gSlab (a stage group) so it shows/hides with the stage — not to
+// root, which is not a stage group.
 const gSlab = stageGroup(0);
 {
   const g = new THREE.PlaneGeometry(W, D, 48, 28); g.rotateX(-Math.PI/2);
@@ -200,7 +198,7 @@ const gSlab = stageGroup(0);
   addTo(gSlab, m);
 }
 
-// 6-mil vapor barrier (Sasha 23:42 PST): film over the slab, upturned 7" onto
+// 6-mil vapor barrier: film over the slab, upturned 7" onto
 // the stem walls on the two long sides and the blue end; trimmed flush at the
 // RED end (no upturn there). Sleepers and joists bear on the film, not the slab.
 {
@@ -241,9 +239,9 @@ const gSlab = stageGroup(0);
 }
 
 // sleepers: 5, FLAT 2x6 PTDF (1.5" tall, 5.5" along the joist run), running the 10-ft width.
-// AS BUILT (Sasha 2026-12-08 21:38 PST): cut to length and pre-arranged on the slab.
+// AS BUILT: cut to length and pre-arranged on the slab.
 // Centre-to-centre chain, blue end -> red end: 9.5-42-42-42-42-14.5 in (sums to 192).
-// Size confirmed by Sasha 21:50 PST: 2x6 (my order-data note said 2x4 — wrong).
+// Size: 2x6.
 const SLEEP_T = 5.5/12;          // 2x6 true width, along the joist run
 const sleepX = [];
 {
@@ -260,7 +258,7 @@ for (const x of sleepX){
   addTo(gSlab, m);
 }
 
-// 5/8" x 4" concrete anchor bolts (Sasha 23:52 PST): TWO per sleeper, 6 ft
+// 5/8" x 4" concrete anchor bolts: TWO per sleeper, 6 ft
 // apart - 3 ft each side of the sleeper's centre (z = -3 and +3). Drilled
 // through the vapor barrier into the slab. Heads exaggerated so they read at
 // viewing distance; the 4" shaft is mostly inside wood + concrete.
@@ -286,7 +284,7 @@ const NJ = 9;
 const joistZ = [];
 const JOIST_DEPTH = [];   // joist depth at each end, feet
 const SLABH = [];         // slab height under each end, feet
-// NO setbacks (Sasha 22:46 PST, advised against 1" overhang lips): the outer
+// NO setbacks: the outer
 // joist FACES are flush with the slab edges, centres at +/- (60 - 0.75) = +/-59.25".
 //   (120 - 9x1.5") / 8 = 13.3125" clear gaps  ->  o.c. = 13.3125 + 1.5 = 14.8125"
 {
@@ -301,7 +299,7 @@ const gTie = stageGroup(2);
 // Cross-joist cut-back: the longitudinal joists stop 3" short of the high-end wall so
 // the cross joists (cut to 10', flush with the space edge) occupy that end. Top of all
 // joists flush and level at y = J_H.
-// Sasha 2026-12-07 18:04 PST: the longitudinal joists are cut back so each ENDS
+// The longitudinal joists are cut back so each ENDS
 // AT THE FACE of the cross joist - touching, never embedded. Cross joists are
 // 1.5" (J_W) thick, so the cut-back at BOTH ends is exactly one joist width, and
 // nothing is set back from the space edge.
@@ -318,27 +316,22 @@ const X_HIGH = X_TALL, X_LOW = X_SHORT;   // keep existing references working
 
 for (const z of joistZ){
   // LONGITUDINAL JOIST — a wedge, not a floating box.
-  // Requirement (Sasha, 2026-12-07 16:29 PST): the BOTTOM is tapered to sit flat on the
+  // Requirement: the BOTTOM is tapered to sit flat on the
   // sloped slab, and the TOP stays level and flush so the subfloor lands on a plane.
-  // Previous bug: BoxGeometry is centred on its own origin, so moving only the y<0 face
-  // by -slabY(x) left the whole member floating 0..2.5" ABOVE the slab — 22% of the joist
-  // depth, invisible, i.e. "lost the tapering". Fix: build the box with its bottom on the
-  // datum (shift every vertex +J_H/2), then lower ONLY the bottom face by slabY(x).
   const segs = 48;                 // fine segmentation so the wedge bottom is smooth
   // spans [-W/2 + CUT_BACK_LOW, +W/2 - CUT_BACK]: cut back at BOTH ends so a cross
   // joist fits at each short end.
   const jLen = W - CUT_BACK - CUT_BACK_LOW;
   const midX = (CUT_BACK_LOW - CUT_BACK) / 2;
-  // Build the wedge EXPLICITLY. Bending a centred BoxGeometry left the depth GROWING
-  // toward the blue end (measured 13.72 / 12.50 / 11.29 in) because the bottom was driven
-  // below the top plane instead of the top being held level ABOVE the slab. Correct form:
+  // Build the wedge EXPLICITLY (a centred BoxGeometry bent as a whole distorts the depth).
+  // Correct form:
   //   bottom = slabY(x)      bears on the sloped slab
   //   top    = slabY(x) + J_H  constant depth => a flat, level deck plane for the subfloor
   //   depth  = J_H everywhere  one 2x12, tapered along its bottom only
   const x0 = -W/2 + CUT_BACK_LOW, x1 = W/2 - CUT_BACK;
   const verts = [], idx = [], uvs = [];
   const zA = -J_W/2, zB = J_W/2;
-  // SASHA (2026-12-07 17:46 PST): the joist DEPTH is what is tapered — 6" at the blue
+  // The joist DEPTH is what is tapered — 6" at the blue
   // end (where the slab is highest) growing to 8.5" at the red end (where the slab is
   // lowest). The 6"->8.5" figures are the slab heights, so the exposed joist depth at
   // each end equals them: top of joist = slab height + joist depth.
@@ -372,7 +365,7 @@ for (const z of joistZ){
   JOIST_DEPTH.push([joistDepth(xA), joistDepth(xB)]);   // joist depth at each end
   SLABH.push([slabY(xA), slabY(xB)]);                    // slab height under each end
 
-  // stage 2: A34 corner ties at every joist/sleeper crossing (per Sasha's photo).
+  // stage 2: A34 corner ties at every joist/sleeper crossing.
   // A Simpson A34 is a 90-degree L bracket: the HORIZONTAL leg face-nailes to the
   // SLEEPER (top), the VERTICAL leg face-nailes to the JOIST (side). 7 nail holes
   // (4 vertical + 3 horizontal) plus a central slot. The tie locks the two members
@@ -383,17 +376,16 @@ for (const z of joistZ){
     const th = 0.008;                      // gauge (thin steel)
     const jTop = J_H;                      // joist top face (level)
     const sTop = slabY(x) + SL_H;          // sleeper top face
-    // The tie runs ALONG THE JOIST (z), rotated 90 degrees about the vertical axis from
-    // the previous version. HORIZONTAL leg: flat on the sleeper top, extending along z
+    // The tie runs ALONG THE JOIST (z), rotated 90 degrees about the vertical axis.
+    // HORIZONTAL leg: flat on the sleeper top, extending along z
     // (the joist direction). VERTICAL leg: rises up the joist END face, also along z.
-    // Orientation per Sasha (2026-12-07 15:36 PST, "no it still is going under the
-    // joist"): the horizontal leg must sit on the sleeper OUTSIDE the joist footprint
+    // Orientation: the horizontal leg must sit on the sleeper OUTSIDE the joist footprint
     // and be visible from above. The joist occupies z in [z-J_W/2, z+J_W/2]; the tie's
     // corner is at the joist's -z face, the vertical leg nails up that face, and the
     // horizontal leg extends further -z onto the exposed sleeper, clear of the joist.
     // Tie side: every joist gets its tie on the -z side EXCEPT the joist nearest the
     // +z (right) edge, which flips to the +z side so the tie stays inside the room
-    // instead of sticking out past the edge. (Sasha, 2026-12-07 15:50 PST.)
+    // instead of sticking out past the edge.
     const zMin = Math.min(...joistZ);
     const flip = (z === zMin) ? 1 : -1;      // +1 -> ties on the +z side (LEFT edge joist)
     const zFace = flip < 0 ? z - J_W/2 : z + J_W/2;   // the joist face the tie attaches to
@@ -407,7 +399,7 @@ for (const z of joistZ){
     const hLeg = new THREE.Mesh(new THREE.BoxGeometry(J_W + 0.02, th * 2, legL), MAT.tie);
     hLeg.position.set(x, sTop + th + 0.004, zFace + flip * legL/2);   // visible on sleeper
     addTo(gTie, hLeg);
-    // nail holes: 4 on the vertical leg, 3 on the horizontal leg (per the photo)
+    // nail holes: 4 on the vertical leg, 3 on the horizontal leg
     for (let n=0; n<4; n++){
       const nh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.003, 6), nailMat);
       nh.rotation.x = Math.PI/2;
@@ -423,9 +415,9 @@ for (const z of joistZ){
 }
 
 // ---- stage 4: OSB deck, PANEL BY PANEL --------------------------------------
-// Sasha 2026-12-07 21:26 PST: he needs to see each 4x8 sheet, its size and the seam
-// lines, so he understands how to cut them. Layout decision (and why):
-//   - Joists sit at 14.8125" o.c. (Sasha's arithmetic: faces FLUSH, true
+// Each 4x8 sheet, its size and the seam
+// lines, shown so the cut layout is clear. Layout decision (and why):
+//   - Joists sit at 14.8125" o.c. (faces FLUSH, true
 //     1.5" joists). The deck layout is driven by SHEET geometry: 96" across the
 //     joists + a 24" ripped filler = the 120" width.
 //   - Rows: 4 rows of 29.5" across the 10-ft width, plus two 1"-wide edge strips
@@ -474,11 +466,10 @@ gDeck.add(deckMarks);
   }
 
   // ---------------------------------------------------------------------------
-  // T&G CORRECT LAYOUT (Sasha, 2026-12-07 21:38 PST).
-  // Two things he caught:
+  // T&G CORRECT LAYOUT.
+  // Two corrections:
   //   1. There is no 144"-long panel - sheets are 96 x 48, so nothing is cut longer
-  //      than 8 feet. (My label was reporting a panel that SPANNED two sheets with
-  //      the butt joint invisible, which read as a 12-foot board.)
+  //      than 8 feet.
   //   2. The tongue-and-groove runs along the LONG (96") edge. So the long edges must
   //      be the ones that TONGUE into each other - not sit side by side getting
   //      screwed down twice. Screws go through the FIELD of the panel, at the
@@ -492,12 +483,12 @@ gDeck.add(deckMarks);
   //   - 6 full sheets + 4 half-sheet edge strips = 8 sheets, no waste beyond the
   //     6"+6" strips which come off the last sheet of each row.
   // ---------------------------------------------------------------------------
-  // ORIENTATION (Sasha 21:52 PST): the T&G is on the 96" LONG edge, and that long
+  // ORIENTATION: the T&G is on the 96" LONG edge, and that long
   // edge goes ACROSS the joists. Joists run along x, so:
   //   96" of sheet  -> along z  (across the joists)
   //   48" of sheet  -> along x  (with the joists)
   // Fit: z  = 96" + 24" rip = 120".  x = 192" / 48" = exactly FOUR sheets, no cutting.
-  // Sasha 22:46 PST, no setbacks: outer joist faces flush with the slab edges,
+  // No setbacks: outer joist faces flush with the slab edges,
   // o.c. 14.8125". The 96" side is cut to 89.625" so the 48" seam lands on a joist:
   //   89.625  = 0.75" (edge -> first joist centre) + 6 x 14.8125" -> z = +29.625"
   //   30.375  = 0.75" + 2 x 14.8125" from the OPPOSITE edge  -> the SAME joist.
@@ -555,8 +546,8 @@ gDeck.add(deckMarks);
       addTo(deckMarks, m);
     }
 
-    // ---- FASTENERS (Sasha 23:12 PST) --------------------------------------
-    // Rules he gave: 6" o.c. along the SHORT (48") edges; 12" o.c. in the field;
+    // ---- FASTENERS --------------------------------------
+    // Fastener rules: 6" o.c. along the SHORT (48") edges; 12" o.c. in the field;
     // along the LONG (T&G / butt) edges relax 12" to the 14.8125" joist spacing.
     // Every fastener sits 3/8" back from the panel edge it serves.
     const INSET = 0.375 / 12;                 // 3/8" in feet
@@ -571,7 +562,7 @@ gDeck.add(deckMarks);
     //     whole 16 ft, 3/8" inside the edge. Where the grid passes a strip
     //     boundary the screw lands 3/8" from the T&G joint - the same rule.
     // Even-distribution helper: n = round(len/6")+1 fasteners spread EQUALLY
-    // across [xa, xb] - no left-anchored remainder (Sasha 23:23 PST).
+    // across [xa, xb] - no left-anchored remainder.
     function rowEven(ze, xa, xb){
       const lenIn = (xb - xa) * 12;
       const n = Math.max(2, Math.round(lenIn / 6) + 1);
@@ -610,22 +601,20 @@ gDeck.add(deckMarks);
 
 // ---- cross-joists at the wall line (stage 3) ----
 // The wall itself is framed on the subfloor and appears at STAGE 4 only
-// (Sasha 00:02 PST): its sill plate lands ON TOP of the subfloor, so nothing
+// its sill plate lands ON TOP of the subfloor, so nothing
 // wall-like may exist before the deck does.
 const gSill = stageGroup(3);
-// Wall FLUSH with the space edge at the red end - no setback/offset (Sasha
-// 00:14 PST): the wall's outer face sits at x = +W/2.
+// Wall FLUSH with the space edge at the red end - no setback/offset: the wall's outer face sits at x = +W/2.
 const WALL_X = W/2 - (3.5/12)/2;   // 2x4 wall: centreline half a stud in from the edge
 
-// ---- the two cross joists that bear under the wall (called out by Sasha) ----
+// ---- the two cross joists that bear under the wall ----
 // These run the 10-ft WIDTH at the new short end, sitting on top of the joist frame so the
 // wall's sill lands on continuous bearing rather than on a single joist.
-// TWO cross joists at the HIGH end, a PAIR tied together (Sasha's "pair tied together
-// into the beam"). Both at the high-end wall line, side by side in x, outer face flush
+// TWO cross joists at the HIGH end, a PAIR tied together. Both at the high-end wall line, side by side in x, outer face flush
 // with the space edge at x = +W/2. Each is 10 ft long (D), centred at z=0 so it spans
 // -5..+5 exactly — within the space, not protruding. Tops cut flush with the longitudinal
 // joist tops; the longitudinal joists butt to the cross-joist FACE (cut back 1.5").
-const BEAM_H = joistDepth(X_HIGH - J_W);         // 8.5" end: depth per Sasha
+const BEAM_H = joistDepth(X_HIGH - J_W);         // 8.5" end: depth
 const BEAM_H_LOW = joistDepth(X_LOW + 1.0/12);   // 6" end
 // two members of the pair, side by side in x, outer face flush with the edge:
 const PAIR_X = [X_HIGH - J_W/2, X_HIGH - J_W*1.5];   // flush with the edge; long joists butt to the inner face
@@ -648,13 +637,13 @@ for (const sx of PAIR_X){
   addTo(gSill, vLeg);
 }
 
-// ---- cross joist at the LOW short end (Sasha, 2026-12-07 16:08 PST) ----
+// ---- cross joist at the LOW short end ----
 // Same principle as the high-end pair: bears edge-on-slab, 10 ft long centred at z=0,
 // top cut flush with the longitudinal joist tops (y = J_H). The longitudinal joists are
 // cut back 2.5" here (CUT_BACK_LOW) to make room. Single member, not a pair.
 {
   const gLow = stageGroup(3);
-  // Flush with the edge (Sasha 22:46): centre = edge + half a joist width.
+  // Flush with the edge: centre = edge + half a joist width.
   const bx = X_LOW + J_W/2;                        // FLUSH with the blue-end edge
   const beamH = joistDepth(bx);
   const g = new THREE.BoxGeometry(J_W, beamH, D);  // 10 ft, centred z=0 -> within the space
@@ -663,12 +652,12 @@ for (const sx of PAIR_X){
   addTo(gLow, m);
 }
 
-// ---- the new 10 x 9 partition wall — STAGE 4 only (Sasha 00:02 PST) ----
+// ---- the new 10 x 9 partition wall — STAGE 4 only ----
 // The sill plate lands on top of the subfloor, so the wall is framed on the
 // deck: bottom plate on the subfloor, end studs + studs at 16" o.c., and a
-// 32" rough door opening. Corrections (Sasha 00:14 PST): the wall sits FLUSH
+// 32" rough door opening. The wall sits FLUSH
 // with the space edge (no setback); the opening is on the -z side (rotate the
-// wall 180 deg about its vertical axis vs the first draft); the opening is
+// wall 180 deg about its vertical axis); the opening is
 // framed with JACK STUDS each with a full-height KING STUD sistered outboard,
 // and the header is NON-LOAD-BEARING - a simple 2x4, not a deep beam.
 const gWall = stageGroup(4);
@@ -691,7 +680,7 @@ const gWall = stageGroup(4);
   box(WALL_T, PLATE, D, WALL_X, TOP_Y - PLATE*1.5,   0, wood);
   // End studs (left + right) + studs at 16" o.c., anchored from the +z end:
   // z = +3.667, +2.333, +1.0, -0.333. The 32" rough opening occupies the bays
-  // down to z = -4.333..-1.667 (the -z side, per the 180-deg correction); the
+  // down to z = -4.333..-1.667 (the -z side); the
   // studs that would fall inside it are omitted - jacks and kings frame it.
   const OC = 16/12, studH = TOP_Y - deckY - PLATE - PLATE*2;   // 8.625 ft
   const studY = deckY + PLATE + studH/2;
@@ -716,7 +705,7 @@ const gWall = stageGroup(4);
   const hdrTop = deckY + 82/12 + 1.5/12;
   box(WALL_T, TOP_Y - PLATE*2 - hdrTop, 1.5/12, WALL_X,
       (hdrTop + TOP_Y - PLATE*2) / 2, -3.0, wood);
-  // Horizontal blocking at MID-HEIGHT between the studs (Sasha 00:15 PST):
+  // Horizontal blocking at MID-HEIGHT between the studs:
   // 2x4s let into every stud bay at deckY + WALL_H/2, except across the door
   // opening (that bay is the doorway at mid-height). Sistered pairs get none.
   const BLOCK_Y = deckY + WALL_H / 2;
@@ -730,7 +719,7 @@ const gWall = stageGroup(4);
     if (gap <= 0.05) continue;                    // sistered jack/king pair
     box(WALL_T, 1.5/12, gap, WALL_X, BLOCK_Y, (z1 + z2) / 2, wood);
   }
-  // Temporary CENTRE STUD in the door opening (Sasha 00:23 PST): the wall is
+  // Temporary CENTRE STUD in the door opening: the wall is
   // pre-framed for a future door but gets drywalled over for now, so a
   // vertical 2x4 at the opening centre (z = -3.0) - bottom plate to header
   // underside - gives the drywall something to screw to across the opening.
@@ -740,7 +729,7 @@ const gWall = stageGroup(4);
 }
 
 // ---- stage 5: click LVP — gray-oyster, planks along the room's LONG axis ----
-// Sasha 23:52 PST: visualize the finished floor. Planks run the 16-ft direction.
+// Visualize the finished floor. Planks run the 16-ft direction.
 // The frame top is LEVEL (slabY + joistDepth is constant by design), so the deck
 // top is a flat plane and the LVP is one flat sheet on it. Deck seam/screw
 // markers are hidden at this stage (deckMarks) so the floor reads clean.
@@ -757,7 +746,7 @@ const LVP_JOINTS = [];                               // per-row end joints, inch
 
   const ROWS = 15;                                   // 8" planks -> 15 rows in 10 ft
   const rowH = CH / ROWS;
-  // Sasha 23:57 PST: MINIMUM 6" between short-edge (end) joints of NEIGHBOURING
+  // MINIMUM 6" between short-edge (end) joints of NEIGHBOURING
   // rows - a joint in row r never lands within 6" (horizontally) of any joint in
   // row r-1. Rows are built in order, so each row is checked against the
   // previous row's joint list. Joints are recorded in inches for verification.
@@ -835,7 +824,7 @@ const LVP_JOINTS = [];                               // per-row end joints, inch
   const yLVP = frameYish(0) + OSB + 0.006;           // deck top is level; +0.006 avoids z-fighting
   const GAP = 0.02;                                  // ~1/4" expansion gap at every boundary
   const DW_T = 0.5 / 12;                             // 1/2" drywall (both faces, stage 5)
-  // Sasha 00:27 + 00:28 PST: the LVP does NOT run under the wall - it is cut
+  // The LVP does NOT run under the wall - it is cut
   // 1/4" off the DRYWALL face on the room side; the wall (drywalled both
   // sides) sits on the bare subfloor.
   const dwFace = WALL_X - (3.5/12)/2 - DW_T;         // room-side drywall face: 7.6666 ft
@@ -847,7 +836,7 @@ const LVP_JOINTS = [];                               // per-row end joints, inch
   m.position.set((x0 + x1) / 2, yLVP, 0);
   addTo(gFinish, m);
 
-  // Drywall on BOTH faces of the partition (Sasha 00:28 PST): the OUTER side
+  // Drywall on BOTH faces of the partition: the OUTER side
   // runs all the way down to the slab, covering the cross-joist ends and the
   // deck edge under the wall; the ROOM side stops ~1/2" above the finished
   // floor (baseboard covers the gap). The future-door opening is drywalled
@@ -869,7 +858,7 @@ const LVP_JOINTS = [];                               // per-row end joints, inch
     m2.position.set(W/2 + DW_T/2, (yb + wallTop) / 2, 0);
     addTo(gFinish, m2);
   }
-  // Baseboard on the room face (Sasha 00:31 PST): 4" x 3/4" painted MDF, set
+  // Baseboard on the room face: 4" x 3/4" painted MDF, set
   // on the finished floor against the drywall - it covers both the 1/2"
   // drywall-toe gap and the 1/4" LVP expansion gap. The opening is drywalled
   // over, so the run is continuous, full wall length.
@@ -888,7 +877,7 @@ const LVP_JOINTS = [];                               // per-row end joints, inch
 
 const STEPS = [
  {t:'Stage 0 — clean the slab, lay the sleepers', tag:'start', cls:'rec',
-  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run), then roll out the 6-mil vapor barrier. YOUR ROLL (120" wide × 20 ft) COVERS IT: floor takes 16 ft of the roll, the 7" blue-end upturn takes 7" more — 16 ft 7" total — and the ~3 ft 5" of leftover yields the two 7" × 16-ft long-side strips, each needing ONE taped splice (120" + 72") because the roll is exactly as wide as the floor. Upturns 6-7" onto the stem walls on both long sides and the blue end; trim flush at the red end — no upturn there. Then lay 5 × 2x6 PTDF sleepers FLAT on the film — straight, NO shims, tops NOT leveled. The slab slopes only along the joist run and each sleeper crosses it at a fixed x, so every underside sits flat with nothing to shim. AS BUILT (pre-arranged on the slab, Sasha 2026-12-08): centres at 9.5 / 51.5 / 93.5 / 135.5 / 177.5 in from the blue end — chain 9.5-42-42-42-42-14.5 in. Nothing bears on these — they exist to stop the frame shifting horizontally. ANCHORING: TWO 5/8" × 4" concrete anchor bolts per sleeper, 6 ft apart — 3 ft left and 3 ft right of its centre — drilled through the film into the slab.',
+  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run), then roll out the 6-mil vapor barrier. The roll (120" wide × 20 ft) COVERS IT: floor takes 16 ft of the roll, the 7" blue-end upturn takes 7" more — 16 ft 7" total — and the ~3 ft 5" of leftover yields the two 7" × 16-ft long-side strips, each needing ONE taped splice (120" + 72") because the roll is exactly as wide as the floor. Upturns 6-7" onto the stem walls on both long sides and the blue end; trim flush at the red end — no upturn there. Then lay 5 × 2x6 PTDF sleepers FLAT on the film — straight, NO shims, tops NOT leveled. The slab slopes only along the joist run and each sleeper crosses it at a fixed x, so every underside sits flat with nothing to shim. AS BUILT (pre-arranged on the slab): centres at 9.5 / 51.5 / 93.5 / 135.5 / 177.5 in from the blue end — chain 9.5-42-42-42-42-14.5 in. Nothing bears on these — they exist to stop the frame shifting horizontally. ANCHORING: TWO 5/8" × 4" concrete anchor bolts per sleeper, 6 ft apart — 3 ft left and 3 ft right of its centre — drilled through the film into the slab.',
   ul:['6-mil film goes between slab and wood: sleepers and joists bear on it, not on the slab',
       'Long-side strips need one taped splice each (120" + 72") — the roll is exactly floor-wide',
       'No shims, no leveling: a sleeper at a fixed x is level across the width by geometry',
@@ -913,7 +902,7 @@ const STEPS = [
       'High-end pair tied together (A34 angle plates); the low-end joist is a single member',
       'Tan = cross joists · the wall itself is framed on the subfloor at stage 4'] },
  {t:'Stage 4 — 23/32 T&G subfloor + the new wall', tag:'deck', cls:'',
-  p:'CUT LIST (Sasha\'s arithmetic, 22:46 PST, faces FLUSH - no 1\" lips): the 96\" side is cut SHORT to 89.625\" so the panel\'s 48\" seam lands dead on a joist - 89.625 = 0.75\" (edge to first joist centre) + 6 x 14.8125\" o.c., putting the seam on the 7th joist at z = +29.625\". The row remainder is a 30.375\" filler - 0.75\" + 2 x 14.8125\" measured from the OPPOSITE edge - so its seam lands on the SAME joist. The four 48\"-wide strips are INTERLACED L, R, L, R: alternating which end the long panel starts from, so the seams stagger between the +29.625\" and -29.625\" joists and no seam runs continuously through the deck. The blue lines remain the T&G joints between strips (the 96\" edges, perpendicular to the joists). SCREWS (dark dots) per your rules: 6in o.c. along the SHORT edges (one continuous grid around the perimeter), 12in o.c. in the field on the joists, and along the LONG edges at the 14.8125in joist spacing - every fastener 3/8in back from the panel edge it serves. Glue every T&G seam and the perimeter. THE NEW WALL is framed on the deck at the red end: bottom plate on the subfloor, end studs and 16" o.c. infill, and a 32" rough door opening on the -z side — jack studs each with a sistered king stud, and a simple 2x4 header (non-load-bearing). The wall sits FLUSH with the space edge at the red end — no setback. Horizontal blocking at mid-height between the studs; none across the doorway. A temporary CENTRE STUD fills the middle of the opening — drywall backing for now (the opening gets drywalled over until a door is wanted); it gets cut out when the door goes in.',
+  p:'CUT LIST (faces FLUSH - no 1\" lips): the 96\" side is cut SHORT to 89.625\" so the panel\'s 48\" seam lands dead on a joist - 89.625 = 0.75\" (edge to first joist centre) + 6 x 14.8125\" o.c., putting the seam on the 7th joist at z = +29.625\". The row remainder is a 30.375\" filler - 0.75\" + 2 x 14.8125\" measured from the OPPOSITE edge - so its seam lands on the SAME joist. The four 48\"-wide strips are INTERLACED L, R, L, R: alternating which end the long panel starts from, so the seams stagger between the +29.625\" and -29.625\" joists and no seam runs continuously through the deck. The blue lines remain the T&G joints between strips (the 96\" edges, perpendicular to the joists). SCREWS (dark dots): 6in o.c. along the SHORT edges (one continuous grid around the perimeter), 12in o.c. in the field on the joists, and along the LONG edges at the 14.8125in joist spacing - every fastener 3/8in back from the panel edge it serves. Glue every T&G seam and the perimeter. THE NEW WALL is framed on the deck at the red end: bottom plate on the subfloor, end studs and 16" o.c. infill, and a 32" rough door opening on the -z side — jack studs each with a sistered king stud, and a simple 2x4 header (non-load-bearing). The wall sits FLUSH with the space edge at the red end — no setback. Horizontal blocking at mid-height between the studs; none across the doorway. A temporary CENTRE STUD fills the middle of the opening — drywall backing for now (the opening gets drywalled over until a door is wanted); it gets cut out when the door goes in.',
   ul:['89.625\" = 0.75\" + 6 x 14.8125\" - the 48\" seam lands on a joist, never in mid-air',
       '30.375\" filler = 0.75\" + 2 x 14.8125\" from the far edge - same joist',
       'Interlaced L/R/L/R: seams stagger, no continuous joint through the deck',
