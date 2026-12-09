@@ -76,7 +76,7 @@
 <body>
 <header>
   <h1>Garage raised floor — 5 flat sleepers, notched joists, A34 ties</h1>
-  <div class="sub">10 × 16 ft · slab sloped 6"→8.5" · 5 × 2x4 sleepers flat on the slab (no shims — horizontal movement prevention only) · 2x12 PTDF joists tapered to bear on the slab, notched at each crossing · A34 angle plate at every joist/sleeper crossing · 23/32 T&G OSB · click LVP · wall at the end where the slab is LOWEST (tallest joists)</div>
+  <div class="sub">10 × 16 ft · slab sloped 6"→8.5" · 5 × 2x6 sleepers flat on the slab (no shims — horizontal movement prevention only) · 2x12 PTDF joists tapered to bear on the slab, notched at each crossing · A34 angle plate at every joist/sleeper crossing · 23/32 T&G OSB · click LVP · wall at the end where the slab is LOWEST (tallest joists)</div>
 </header>
 <div class="wrap">
   <div id="stage">
@@ -128,7 +128,7 @@ const DEP_BLUE = 0.5, DEP_RED = 8.5/12;   // 6" and 8.5" in feet
 const joistDepth = x => DEP_BLUE + ((x + 8) / 16) * (DEP_RED - DEP_BLUE);  // 0 at blue, 1 at red
 // top of the framing at any x - used by the deck and by label placement
 const frameYish = x => slabY(x) + joistDepth(x);
-const SL_H = 0.125;               // 2x4 sleeper FLAT: 1.5" tall = 0.125 ft
+const SL_H = 0.125;               // 2x6 sleeper FLAT: 1.5" tall = 0.125 ft
 const J_H  = 0.9375;             // 2x12 joist: 11.25" -> 0.9375 ft
 const J_W  = 0.125;              // TRUE 1.5" (2x material actual thickness)
 const OSB  = 0.06;               // 23/32 ~ 0.72" -> use 0.06 ft visual
@@ -240,10 +240,11 @@ const gSlab = stageGroup(0);
   upturn(lineZ(-W/2 + 0.02));     // blue end - the red end stays trimmed flush
 }
 
-// sleepers: 5, FLAT 2x4 PTDF (1.5" tall, 3.5" along the joist run), running the 10-ft width.
+// sleepers: 5, FLAT 2x6 PTDF (1.5" tall, 5.5" along the joist run), running the 10-ft width.
 // AS BUILT (Sasha 2026-12-08 21:38 PST): cut to length and pre-arranged on the slab.
 // Centre-to-centre chain, blue end -> red end: 9.5-42-42-42-42-14.5 in (sums to 192).
-const SLEEP_T = 3.5/12;          // 2x4 true width, along the joist run
+// Size confirmed by Sasha 21:50 PST: 2x6 (my order-data note said 2x4 — wrong).
+const SLEEP_T = 5.5/12;          // 2x6 true width, along the joist run
 const sleepX = [];
 {
   // centres at 9.5 / 51.5 / 93.5 / 135.5 / 177.5 in from the blue end (x = -8 ft):
@@ -887,7 +888,7 @@ const LVP_JOINTS = [];                               // per-row end joints, inch
 
 const STEPS = [
  {t:'Stage 0 — clean the slab, lay the sleepers', tag:'start', cls:'rec',
-  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run), then roll out the 6-mil vapor barrier. YOUR ROLL (120" wide × 20 ft) COVERS IT: floor takes 16 ft of the roll, the 7" blue-end upturn takes 7" more — 16 ft 7" total — and the ~3 ft 5" of leftover yields the two 7" × 16-ft long-side strips, each needing ONE taped splice (120" + 72") because the roll is exactly as wide as the floor. Upturns 6-7" onto the stem walls on both long sides and the blue end; trim flush at the red end — no upturn there. Then lay 5 × 2x4 PTDF sleepers FLAT on the film — straight, NO shims, tops NOT leveled. The slab slopes only along the joist run and each sleeper crosses it at a fixed x, so every underside sits flat with nothing to shim. AS BUILT (pre-arranged on the slab, Sasha 2026-12-08): centres at 9.5 / 51.5 / 93.5 / 135.5 / 177.5 in from the blue end — chain 9.5-42-42-42-42-14.5 in. Nothing bears on these — they exist to stop the frame shifting horizontally. ANCHORING: TWO 5/8" × 4" concrete anchor bolts per sleeper, 6 ft apart — 3 ft left and 3 ft right of its centre — drilled through the film into the slab.',
+  p:'Sweep the sloped slab (6" to 8.5" over the 16-ft run), then roll out the 6-mil vapor barrier. YOUR ROLL (120" wide × 20 ft) COVERS IT: floor takes 16 ft of the roll, the 7" blue-end upturn takes 7" more — 16 ft 7" total — and the ~3 ft 5" of leftover yields the two 7" × 16-ft long-side strips, each needing ONE taped splice (120" + 72") because the roll is exactly as wide as the floor. Upturns 6-7" onto the stem walls on both long sides and the blue end; trim flush at the red end — no upturn there. Then lay 5 × 2x6 PTDF sleepers FLAT on the film — straight, NO shims, tops NOT leveled. The slab slopes only along the joist run and each sleeper crosses it at a fixed x, so every underside sits flat with nothing to shim. AS BUILT (pre-arranged on the slab, Sasha 2026-12-08): centres at 9.5 / 51.5 / 93.5 / 135.5 / 177.5 in from the blue end — chain 9.5-42-42-42-42-14.5 in. Nothing bears on these — they exist to stop the frame shifting horizontally. ANCHORING: TWO 5/8" × 4" concrete anchor bolts per sleeper, 6 ft apart — 3 ft left and 3 ft right of its centre — drilled through the film into the slab.',
   ul:['6-mil film goes between slab and wood: sleepers and joists bear on it, not on the slab',
       'Long-side strips need one taped splice each (120" + 72") — the roll is exactly floor-wide',
       'No shims, no leveling: a sleeper at a fixed x is level across the width by geometry',
@@ -1057,7 +1058,7 @@ const C_SPACE = '#9fd6a8', C_MEM = '#e8c07a', C_SLAB = '#9fc4e0';
   // members
   addDim('2x12 joists, bottoms cut to the slab', [0, J_H + 0.5, joistZ[0]], C_MEM);
   addDim('14.8125 in o.c. (14 13/16), faces flush', [0, J_H + 0.28, (joistZ[2] + joistZ[3]) / 2], C_MEM);
-  addDim('2x4 sleeper 1.5 in (3.5 in wide)', [sleepX[1], SL_H + 0.42, 0], C_MEM);
+  addDim('2x6 sleeper 1.5 in (5.5 in wide)', [sleepX[1], SL_H + 0.42, 0], C_MEM);
   addDim('42 in o.c. (as built)', [(sleepX[1] + sleepX[2]) / 2, SL_H + 0.66, 1.6], C_MEM);
   addDim('9.5 in: blue end to 1st centre', [sleepX[0] - 0.4, SL_H + 0.5, -1.8], C_MEM);
   addDim('14.5 in: last centre to red end', [sleepX[4] + 0.4, SL_H + 0.5, 1.8], C_MEM);
